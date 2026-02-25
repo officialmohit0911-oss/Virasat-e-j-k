@@ -17,7 +17,7 @@ st.set_page_config(
     page_icon="🏛️"
 )
 
-# 2. Custom CSS (BLACK TEXT WITH GOLDEN GLOW)
+# 2. Custom CSS (BLACK TEXT WITH GOLDEN GLOW) - PREMIUM VERSION
 st.markdown("""
     <style>
     /* Import Google Fonts */
@@ -57,89 +57,289 @@ st.markdown("""
         z-index: 1;
     }
     
-    /* 🔥 BRIGHT & LIGHT CINEMATIC MAIN TITLE ANIMATION 🔥 */
+    /* 🔥 PREMIUM CINEMATIC MAIN TITLE ANIMATION - ENHANCED 🔥 */
     .hero-container {
-        background: rgba(255, 255, 255, 0.15); /* LIGHT CRYSTAL GLASS */
-        backdrop-filter: blur(15px);
-        padding: 50px 20px;
-        border-radius: 30px;
-        border: 2px solid rgba(255, 215, 0, 0.8);
-        border-bottom: 6px solid #FF6600;
-        margin: 10px auto 40px auto;
+        background: linear-gradient(145deg, 
+            rgba(255, 255, 255, 0.25) 0%, 
+            rgba(255, 215, 0, 0.15) 50%,
+            rgba(255, 255, 255, 0.25) 100%
+        );
+        backdrop-filter: blur(20px);
+        padding: 60px 30px;
+        border-radius: 50px;
+        border: 3px solid transparent;
+        border-bottom: 8px solid #FF6600;
+        border-image: linear-gradient(45deg, #FFD700, #FF6600, #FF4500);
+        border-image-slice: 1;
+        margin: 20px auto 50px auto;
         text-align: center;
         overflow: hidden;
-        animation: dropInBox 1.2s cubic-bezier(0.2, 1, 0.3, 1) forwards, lightBoxGlowPulse 4s ease-in-out infinite alternate 1.2s;
+        position: relative;
+        box-shadow: 
+            0 30px 50px rgba(0, 0, 0, 0.4),
+            0 0 0 2px rgba(255, 215, 0, 0.3) inset,
+            0 0 30px rgba(255, 215, 0, 0.5);
+        animation: premiumDropIn 1.5s cubic-bezier(0.16, 1, 0.3, 1) forwards, 
+                   premiumGlow 3s ease-in-out infinite alternate 1.5s;
     }
 
-    @keyframes dropInBox {
-        0% { transform: translateY(-80px) scale(0.9); opacity: 0; }
-        100% { transform: translateY(0) scale(1); opacity: 1; }
+    /* Premium shine effect overlay */
+    .hero-container::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        left: -50%;
+        width: 200%;
+        height: 200%;
+        background: linear-gradient(
+            45deg,
+            transparent 30%,
+            rgba(255, 255, 255, 0.3) 50%,
+            transparent 70%
+        );
+        animation: shine 8s infinite linear;
+        pointer-events: none;
     }
 
-    @keyframes lightBoxGlowPulse {
-        0% { box-shadow: 0 10px 30px rgba(0,0,0,0.2), 0 0 20px rgba(255, 215, 0, 0.3); }
-        100% { box-shadow: 0 15px 40px rgba(0,0,0,0.3), 0 0 60px rgba(255, 215, 0, 0.6), inset 0 0 20px rgba(255, 255, 255, 0.3); }
+    /* Golden border corners */
+    .hero-container::after {
+        content: '';
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
+        border: 2px solid rgba(255, 215, 0, 0.3);
+        border-radius: 40px;
+        pointer-events: none;
+        animation: borderPulse 3s ease-in-out infinite;
+    }
+
+    @keyframes premiumDropIn {
+        0% { 
+            transform: translateY(-120px) scale(0.8) rotate(-2deg); 
+            opacity: 0; 
+            box-shadow: 0 0 0 rgba(255,215,0,0);
+        }
+        50% { 
+            transform: translateY(10px) scale(1.02) rotate(1deg); 
+            opacity: 0.9; 
+            box-shadow: 0 40px 70px rgba(255,102,0,0.5);
+        }
+        100% { 
+            transform: translateY(0) scale(1) rotate(0); 
+            opacity: 1; 
+            box-shadow: 0 30px 50px rgba(0,0,0,0.4), 0 0 30px rgba(255,215,0,0.5);
+        }
+    }
+
+    @keyframes premiumGlow {
+        0% { 
+            box-shadow: 0 30px 50px rgba(0,0,0,0.4), 
+                        0 0 20px rgba(255, 215, 0, 0.3),
+                        0 0 0 2px rgba(255, 215, 0, 0.2) inset;
+            border-bottom-color: #FF6600;
+        }
+        100% { 
+            box-shadow: 0 40px 70px rgba(255,102,0,0.5),
+                        0 0 50px rgba(255, 215, 0, 0.8),
+                        0 0 0 4px rgba(255, 215, 0, 0.4) inset;
+            border-bottom-color: #FFD700;
+        }
+    }
+
+    @keyframes shine {
+        0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+        100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+    }
+
+    @keyframes borderPulse {
+        0% { border-color: rgba(255, 215, 0, 0.2); }
+        50% { border-color: rgba(255, 102, 0, 0.6); }
+        100% { border-color: rgba(255, 215, 0, 0.2); }
     }
 
     .hero-title {
         font-family: 'Playfair Display', serif !important;
-        font-size: 5.8rem !important; 
+        font-size: 6.2rem !important; 
         font-weight: 900 !important;
         text-transform: uppercase;
         margin: 0;
-        color: #000000 !important; /* 🔥 PURE BLACK TEXT AS REQUESTED 🔥 */
+        color: #000000 !important;
         text-shadow: 
-            2px 2px 0px #FFD700,
-            -1px -1px 0px #FFFFFF,
-            0 0 20px rgba(255, 215, 0, 0.8),
-            0 0 40px rgba(255, 102, 0, 0.9); /* Gold & Orange Glow behind black text */
-        animation: textCinematic 2s cubic-bezier(0.2, 1, 0.3, 1) forwards;
+            3px 3px 0px #FFD700,
+            -2px -2px 0px #FFFFFF,
+            0 0 30px rgba(255, 215, 0, 0.9),
+            0 0 60px rgba(255, 102, 0, 1);
+        animation: premiumTextReveal 2.2s cubic-bezier(0.2, 1, 0.3, 1) forwards;
+        letter-spacing: 12px;
+        position: relative;
+        z-index: 2;
     }
 
-    @keyframes textCinematic {
-        0% { letter-spacing: -40px; opacity: 0; filter: blur(20px); transform: scale(1.5); }
-        50% { opacity: 0.8; filter: blur(5px); }
-        100% { letter-spacing: 8px; opacity: 1; filter: blur(0px); transform: scale(1); }
+    @keyframes premiumTextReveal {
+        0% { 
+            letter-spacing: -50px; 
+            opacity: 0; 
+            filter: blur(20px); 
+            transform: scale(1.3);
+            text-shadow: 0 0 0 transparent;
+        }
+        40% { 
+            opacity: 0.8; 
+            filter: blur(5px);
+            text-shadow: 2px 2px 0px #FFD700;
+        }
+        80% { 
+            letter-spacing: 14px;
+            text-shadow: 3px 3px 0px #FFD700, 0 0 40px #FF6600;
+        }
+        100% { 
+            letter-spacing: 12px; 
+            opacity: 1; 
+            filter: blur(0px); 
+            transform: scale(1);
+            text-shadow: 
+                3px 3px 0px #FFD700,
+                -2px -2px 0px #FFFFFF,
+                0 0 30px rgba(255, 215, 0, 0.9),
+                0 0 60px rgba(255, 102, 0, 1);
+        }
     }
 
     .hero-subtitle {
         font-family: 'Poppins', sans-serif !important;
-        font-size: 1.8rem !important;
-        color: #ffd700 !important;
-        letter-spacing: 4px;
+        font-size: 2rem !important;
+        background: linear-gradient(135deg, #FFD700, #FFA500);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        letter-spacing: 6px;
         font-weight: 800;
         text-transform: uppercase;
-        margin-top: 15px;
+        margin-top: 20px;
         opacity: 0;
-        animation: slideUpFade 1s ease-out forwards 1.2s;
-        text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+        animation: premiumSlideUp 1.2s ease-out forwards 1.8s;
+        text-shadow: 0 2px 10px rgba(255,215,0,0.5);
+        position: relative;
+        z-index: 2;
+        padding: 5px 20px;
+        display: inline-block;
+        border-radius: 50px;
+        background-color: rgba(0,0,0,0.3);
+        backdrop-filter: blur(5px);
+        border: 1px solid rgba(255,215,0,0.3);
+    }
+
+    @keyframes premiumSlideUp {
+        0% { 
+            opacity: 0; 
+            transform: translateY(40px) scale(0.9);
+            text-shadow: 0 0 0 transparent;
+        }
+        100% { 
+            opacity: 1; 
+            transform: translateY(0) scale(1);
+            text-shadow: 0 2px 20px rgba(255,215,0,0.8);
+        }
     }
 
     .hero-badge {
         font-family: 'Poppins', sans-serif !important;
-        font-size: 1.1rem !important;
+        font-size: 1.2rem !important;
         color: #ffffff;
-        letter-spacing: 3px;
-        background: linear-gradient(135deg, #FF6600, #FF4500);
-        padding: 8px 25px;
-        border-radius: 30px;
+        letter-spacing: 4px;
+        background: linear-gradient(135deg, #FF6600, #FF4500, #FF0000);
+        background-size: 200% 200%;
+        padding: 12px 35px;
+        border-radius: 40px;
         display: inline-block;
-        margin-top: 25px;
-        font-weight: 700;
+        margin-top: 30px;
+        font-weight: 800;
         opacity: 0;
-        box-shadow: 0 5px 15px rgba(255, 102, 0, 0.5);
-        border: 2px solid rgba(255, 255, 255, 0.8);
-        animation: popIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards 1.8s;
+        box-shadow: 
+            0 10px 25px rgba(255, 102, 0, 0.6),
+            0 0 0 2px rgba(255, 255, 255, 0.5) inset;
+        border: none;
+        animation: premiumPopIn 1s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards 2.2s,
+                   gradientShift 3s ease infinite;
+        position: relative;
+        z-index: 2;
+        text-transform: uppercase;
+        transform-style: preserve-3d;
+        transform: perspective(500px) rotateX(0deg);
     }
 
-    @keyframes slideUpFade {
-        0% { opacity: 0; transform: translateY(30px); }
-        100% { opacity: 1; transform: translateY(0); }
+    .hero-badge:hover {
+        transform: perspective(500px) rotateX(5deg) translateY(-3px);
+        box-shadow: 0 20px 35px rgba(255, 102, 0, 0.8);
+        transition: all 0.3s ease;
     }
 
-    @keyframes popIn {
-        0% { opacity: 0; transform: scale(0.5); }
-        100% { opacity: 1; transform: scale(1); }
+    @keyframes premiumPopIn {
+        0% { 
+            opacity: 0; 
+            transform: scale(0.3) rotate(-10deg);
+            box-shadow: 0 0 0 transparent;
+        }
+        50% { 
+            transform: scale(1.1) rotate(2deg);
+        }
+        100% { 
+            opacity: 1; 
+            transform: scale(1) rotate(0);
+            box-shadow: 0 10px 25px rgba(255,102,0,0.6), 0 0 0 2px rgba(255,255,255,0.5) inset;
+        }
+    }
+
+    @keyframes gradientShift {
+        0% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+    }
+
+    /* Decorative elements */
+    .hero-container .decoration-left,
+    .hero-container .decoration-right {
+        position: absolute;
+        width: 100px;
+        height: 100px;
+        opacity: 0.3;
+        animation: floatDecoration 6s ease-in-out infinite;
+    }
+
+    .hero-container .decoration-left {
+        left: 20px;
+        top: 20px;
+        border-left: 3px solid #FFD700;
+        border-top: 3px solid #FFD700;
+    }
+
+    .hero-container .decoration-right {
+        right: 20px;
+        bottom: 20px;
+        border-right: 3px solid #FFD700;
+        border-bottom: 3px solid #FFD700;
+    }
+
+    @keyframes floatDecoration {
+        0%, 100% { transform: translateY(0) rotate(0deg); }
+        50% { transform: translateY(-10px) rotate(5deg); }
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        .hero-title {
+            font-size: 3.5rem !important;
+            letter-spacing: 6px;
+        }
+        .hero-subtitle {
+            font-size: 1.2rem !important;
+            letter-spacing: 3px;
+        }
+        .hero-container {
+            padding: 30px 15px;
+        }
     }
     
     /* Section Headers */
@@ -381,16 +581,18 @@ def display_map_separately(lat, lon, place_name):
     m = create_interactive_map(lat, lon, place_name)
     st_folium(m, width=800, height=500)
 
-# 6. Main Title
+# 5. Add decorative elements to hero container
 st.markdown("""
     <div class="hero-container">
+        <div class="decoration-left"></div>
+        <div class="decoration-right"></div>
         <h1 class="hero-title">🏛️ VIRASAT-E-J&K</h1>
-        <div class="hero-subtitle">Interactive Heritage Guide</div>
+        <div class="hero-subtitle">A digital safar from the soul of J&K</div>
         <div class="hero-badge">GOONJ 2026 | UIET KATHUA</div>
     </div>
 """, unsafe_allow_html=True)
 
-# 7. MEGA DATABASE WITH WILDLIFE & PARKS
+# 6. MEGA DATABASE WITH WILDLIFE & PARKS
 jammu_districts = {
     "Jammu": {
         "Maharaja Hari Singh Palace (Amar Mahal)": {
@@ -610,7 +812,7 @@ kashmir_districts = {
     "Srinagar": {
         "Dachigam National Park": {
             "history": "Srinagar se lagbhag 22 km door sthit Dachigam National Park apne endangered 'Hangul' (Kashmir Stag) ke liye poore vishwa mein mashhoor hai. Iska naam 'Das Gaon' (Ten Villages) se aaya hai jinhe is park ko banane ke liye relocate kiya gaya tha. Yahan Himalayan black bear aur him teendua (snow leopard) jaise wild animals paye jate hain. Nature lovers ke liye yeh ek jannat hai.",
-            "video": "https://www.youtube.com/watch?v=p1hZ8nBwGTo", "lat": 34.1372, "lon": 74.9339, "description": "Famous national park and home to the endangered Hangul deer"
+            "video": "https://youtu.be/S0ztldr76GA?si=26VpEQZ4qRuMtNLi", "lat": 34.1372, "lon": 74.9339, "description": "Famous national park and home to the endangered Hangul deer"
         },
         "Kashmir Zoological Park": {
             "history": "Kashmir Zoological Park native wild animals aur nature ka ek behtareen sangam hai. Yahan aapko Kashmir ke wild animals jaise brown bear, leopard, aur kai tarah ke hiran dekhne ko milenge. Bachon aur wildlife lovers ke liye yeh ek perfect education aur conservation center hai.",
@@ -694,7 +896,7 @@ total_jammu_sites = sum(jammu_sites_per_district.values())
 total_kashmir_sites = sum(kashmir_sites_per_district.values())
 total_sites = total_jammu_sites + total_kashmir_sites
 
-# 8. App Logic
+# 7. App Logic
 st.sidebar.markdown("<h2 style='text-align: center; color: #ffd700;'>✨ EXPLORE ✨</h2>", unsafe_allow_html=True)
 st.sidebar.markdown(f"""
 <div style='text-align: center; color: white; font-size: 1.1rem; padding: 10px; background: rgba(255,215,0,0.1); border-radius: 10px; margin-bottom: 20px;'>
@@ -708,7 +910,7 @@ menu = st.sidebar.radio("Main Menu", ["🏠 Home", "🏔️ Jammu Division", "�
 if menu == "🏠 Home":
     col1, col2, col3 = st.columns([1, 2, 1])
     with col2:
-        st.metric(label="🌟 TOTAL HERITAGE SITES", value=total_sites, delta=f"Jammu: {total_jammu_sites} | Kashmir: {total_kashmir_sites}")
+        st.metric(label="🌟 TOTAL TOURISM SITES", value=total_sites, delta=f"Jammu: {total_jammu_sites} | Kashmir: {total_kashmir_sites}")
     
     st.markdown(f"""
     <div style='text-align: center; margin: 20px 0; padding: 30px; background: rgba(255,255,255,0.1); border-radius: 15px; backdrop-filter: blur(10px); border: 1px solid #ffd700; box-shadow: 0 10px 30px rgba(0,0,0,0.2);'>
