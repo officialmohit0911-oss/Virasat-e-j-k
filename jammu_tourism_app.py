@@ -417,6 +417,33 @@ st.markdown("""
         margin-bottom: 30px;
     }
     
+    /* Category Filter Styling */
+    .category-filter {
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+        border-radius: 10px;
+        padding: 15px;
+        margin: 20px 0;
+        border-left: 5px solid #FFD700;
+    }
+    
+    /* Category Badges */
+    .category-badge {
+        display: inline-block;
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        margin-right: 10px;
+        color: white;
+        text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+    }
+    
+    .badge-temple { background: linear-gradient(135deg, #FF9933, #FF6600); }
+    .badge-fort { background: linear-gradient(135deg, #8B4513, #654321); }
+    .badge-park { background: linear-gradient(135deg, #228B22, #006400); }
+    .badge-wildlife { background: linear-gradient(135deg, #2E8B57, #1E4D2B); }
+    
     /* Metric Cards */
     [data-testid="stMetric"] {
         background: rgba(255, 255, 255, 0.15);
@@ -554,11 +581,52 @@ st.markdown("""
     </div>
 """, unsafe_allow_html=True)
 
-# 6. MEGA DATABASE WITH WILDLIFE & PARKS
+# 6. Helper function to categorize sites
+def categorize_site(place_name, description):
+    place_lower = place_name.lower()
+    desc_lower = description.lower()
+    
+    # Temple keywords
+    temple_keywords = ['temple', 'mandir', 'mata', 'shiv', 'devi', 'shrine', 'dargah', 'sufi', 'church', 'gurudwara', 'mandap']
+    # Fort keywords
+    fort_keywords = ['fort', 'qila', 'palace', 'mahal', 'castle', 'kila', 'durbar']
+    # Park/Zoo keywords
+    park_keywords = ['park', 'zoo', 'garden', 'bagh', 'boating', 'amusement', 'picnic', 'chidiya', 'ghar']
+    # Wildlife/Sanctuary keywords
+    wildlife_keywords = ['wildlife', 'sanctuary', 'national park', 'glacier', 'valley', 'meadow', 'jungle', 'forest', 'trek', 'peak', 'top', 'pass', 'hill', 'mountain', 'lake', 'river', 'waterfall', 'jharna', 'jheel', 'nadi', 'pahad']
+    
+    if any(keyword in place_lower or keyword in desc_lower for keyword in temple_keywords):
+        return "Temples"
+    elif any(keyword in place_lower or keyword in desc_lower for keyword in fort_keywords):
+        return "Forts"
+    elif any(keyword in place_lower or keyword in desc_lower for keyword in park_keywords):
+        return "Parks & Zoos"
+    elif any(keyword in place_lower or keyword in desc_lower for keyword in wildlife_keywords):
+        return "Wildlife & Nature"
+    else:
+        return "Other Attractions"
+
+# 7. Reorganize all sites by category
+def reorganize_sites_by_category(district_data):
+    categorized = {
+        "Temples": {},
+        "Forts": {},
+        "Parks & Zoos": {},
+        "Wildlife & Nature": {},
+        "Other Attractions": {}
+    }
+    
+    for place, info in district_data.items():
+        category = categorize_site(place, info['description'])
+        categorized[category][place] = info
+    
+    return categorized
+
+# 8. MEGA DATABASE WITH WILDLIFE & PARKS
 jammu_districts = {
     "Jammu": {
         "Maharaja Hari Singh Palace (Amar Mahal)": {
-            "history": "Tawi nadi ke kinare sthit yeh shandar mahal Jammu ke aakhiri Dogra shasak, Maharaja Hari Singh ka nivas sthan tha. Iski vastukala (architecture) French chateau jaisi hai. Aaj is mahal ko ek museum aur heritage hotel mein badal diya gaya hai. Museum ke andar Maharaja ka 120 kilo sone (gold) ka singhasan (throne) aur kai prachin kalakritiyan (artifacts) rakhi hain.",
+            "history": "Tawi nadi ke kinare sthit yeh shandar mahal Jammu ke aakhri Dogra shasak, Maharaja Hari Singh ka nivas sthan tha. Iski vastukala (architecture) French chateau jaisi hai. Aaj is mahal ko ek museum aur heritage hotel mein badal diya gaya hai. Museum ke andar Maharaja ka 120 kilo sone (gold) ka singhasan (throne) aur kai prachin kalakritiyan (artifacts) rakhi hain.",
             "video": "https://www.youtube.com/watch?v=yW6PZlB5_3Q", "lat": 32.7465, "lon": 74.8690, "description": "Historic palace and museum of Dogra rulers"
         },
         "Tirupati Balaji Temple": {
@@ -711,11 +779,11 @@ jammu_districts = {
         },
         "Jasrota Wali Mata Temple": {
             "history": "Kathua ke Jasrota gaon ki pahaadi par sthit Jasrota Wali Mata (Maha Kali) ka mandir ek prachin aur pavitra sthal hai. Yeh mandir Jasrotia Rajputs ki kuldevi ko samarpit hai. Pauranik aur aitihasik drishti se is jagah ka bohot mahatva hai. Navratron ke pavan avsar par yahan ek vishal mela lagta hai jahan door-door se shraddhalu mata ka aashirwad lene aate hain. Yahan ka shant mahaul aatmik shanti deta hai.",
-            "video": "https://youtu.be/k42fM5vH2_c", "lat": 32.4578, "lon": 75.4056, "description": "Ancient Kuldevi temple of Jasrotia Rajputs"
+            "video": "https://youtu.be/H6x-18KewRY?si=bvFQUEzgjJeJy1F8", "lat": 32.4578, "lon": 75.4056, "description": "Ancient Kuldevi temple of Jasrotia Rajputs"
         },
         "Jasrota Fort": {
             "history": "Ujh nadi ke kinare sthit Jasrota Fort ka nirman Raja Jas Dev ne karwaya tha. Ek samay mein yeh qila Dogra rajputon ki shaan hua karta tha aur yahan ka darbar bohot vishal tha. Aaj haalanki yeh qila khandar (ruins) ban chuka hai, lekin iski prachin deewarein aaj bhi apne gauravshali itihas ki kahani sunati hain. Qile ke aaspas ab Jasrota Wildlife Sanctuary hai, jahan aapko prakriti aur itihas dono ka adbhut sangam dekhne ko milta hai.",
-            "video": "https://youtu.be/8Z4vLpYl2fM", "lat": 32.4631, "lon": 75.4011, "description": "Historical ruined fort & wildlife sanctuary"
+            "video": "https://youtu.be/PIDinzIDXKc?si=mEmOt7vUrtYov-yu", "lat": 32.4631, "lon": 75.4011, "description": "Historical ruined fort & wildlife sanctuary"
         },
         "Sukrala Mata Temple": {
             "history": "Kathua jile ke Billawar mein sthit Sukrala Mata Mandir (Mata Sharda) poore uttar Bharat mein bohot mashhoor aur pavitra hai. Ye mandir ek sundar pahadi par sthit hai aur ise devdar aur pine ke pedon ne ghera hua hai. Aisa mana jata hai ki is prachin mandir ka nirman Chamba ke Raja Madho Singh ne karwaya tha.",
@@ -731,15 +799,15 @@ jammu_districts = {
         },
         "Kotla Wali Mata Temple": {
             "history": "Kathua jile ke Kotla gaon mein pahaadi ki choti par sthit 'Kotla Wali Mata' ka mandir ek bohot hi prachin aur chamatkari sthal hai. Pahaadon aur ghane jungalon ke beech is mandir tak pahunchne ka rasta bohot hi khoobsurat hai. Navratron ke time yahan bhakton ki bhari bheed hoti hai. Aisa mana jata hai ki Mata yahan aane wale har sachche bhakt ki manokamna poori karti hain.",
-            "video": "https://www.youtube.com/watch?v=F18U1k1yH3s", "lat": 32.5510, "lon": 75.4200, "description": "Ancient holy shrine located in the scenic hills of Kotla"
+            "video": "https://youtu.be/DJRH5Gw9Uss?si=2SaAKXtiDxAG8MYg", "lat": 32.5510, "lon": 75.4200, "description": "Ancient holy shrine located in the scenic hills of Kotla"
         },
         "KK Birla Park (CTM Park)": {
             "history": "Kathua shahar mein sthit KK Birla Park (jise CTM Park bhi kaha jata hai) ek bohot hi khoobsurat aur hara-bhara park hai. Ise Chenab Textile Mills (CTM) dwara maintain kiya jata hai. Shaam ke waqt parivar aur doston ke sath ghoomne, bachon ke khelne aur shanti se waqt bitane ke liye yeh Kathua ka sabse best aur clean picnic spot hai. Yahan ke fountains aur phool iski khubsurti aur badhate hain.",
-            "video": "https://www.youtube.com/watch?v=qXg4nOQK5P8", "lat": 32.3655, "lon": 75.5132, "description": "Beautiful and lush green park maintained by Chenab Textile Mills"
+            "video": "https://youtu.be/cxvdrnYk140?si=AJJMfRVvIiG0aNaB", "lat": 32.3655, "lon": 75.5132, "description": "Beautiful and lush green park maintained by Chenab Textile Mills"
         },
         "Dreamland Park": {
             "history": "Kathua shahar ke beechon-beech sthit Dreamland Park ek bohot hi khoobsurat aur mashhoor recreational spot hai. Bachon ke khelne ke liye rides, boating aur parivar ke sath waqt bitane ke liye yeh ek perfect jagah hai. Yahan ka hara-bhara mahaul aur shanti sthaniya logon (locals) aur tourists dono ko bohot aakarshit karta hai.",
-            "video": "https://youtu.be/Z1M2iC_tH0Q", "lat": 32.3813, "lon": 75.5222, "description": "Famous recreational amusement park in Kathua"
+            "video": "https://youtu.be/iN6fOZ_HePA?si=8PT8G5qrhqZsedXO", "lat": 32.3813, "lon": 75.5222, "description": "Famous recreational amusement park in Kathua"
         }
     }
 }
@@ -847,18 +915,35 @@ kashmir_districts = {
     }
 }
 
+# 9. Categorize all districts
+jammu_categorized = {}
+for district, sites in jammu_districts.items():
+    jammu_categorized[district] = reorganize_sites_by_category(sites)
+
+kashmir_categorized = {}
+for district, sites in kashmir_districts.items():
+    kashmir_categorized[district] = reorganize_sites_by_category(sites)
+
 # Calculate statistics
 jammu_district_list = list(jammu_districts.keys())
 kashmir_district_list = list(kashmir_districts.keys())
 
-jammu_sites_per_district = {district: len(sites) for district, sites in jammu_districts.items()}
-kashmir_sites_per_district = {district: len(sites) for district, sites in kashmir_districts.items()}
+# Calculate category-wise statistics
+def get_category_counts(categorized_data):
+    counts = {"Temples": 0, "Forts": 0, "Parks & Zoos": 0, "Wildlife & Nature": 0, "Other Attractions": 0}
+    for district, categories in categorized_data.items():
+        for category, sites in categories.items():
+            counts[category] += len(sites)
+    return counts
 
-total_jammu_sites = sum(jammu_sites_per_district.values())
-total_kashmir_sites = sum(kashmir_sites_per_district.values())
+jammu_category_counts = get_category_counts(jammu_categorized)
+kashmir_category_counts = get_category_counts(kashmir_categorized)
+
+total_jammu_sites = sum(jammu_category_counts.values())
+total_kashmir_sites = sum(kashmir_category_counts.values())
 total_sites = total_jammu_sites + total_kashmir_sites
 
-# 7. App Logic
+# 10. App Logic
 st.sidebar.markdown("<h2 style='text-align: center; color: #ffd700;'>✨ EXPLORE ✨</h2>", unsafe_allow_html=True)
 st.sidebar.markdown(f"""
 <div style='text-align: center; color: white; font-size: 1.1rem; padding: 10px; background: rgba(255,215,0,0.1); border-radius: 10px; margin-bottom: 20px;'>
@@ -883,54 +968,150 @@ if menu == "🏠 Home":
     </div>
     """, unsafe_allow_html=True)
     
-    # District wise statistics
-    st.subheader("📊 District-wise Distribution")
+    # Category-wise statistics
+    st.subheader("📊 Category-wise Distribution")
     col1, col2 = st.columns(2)
     
     with col1:
         st.markdown("<h3 style='color: #ffd700; font-size: 1.5rem;'>🏔️ Jammu Division</h3>", unsafe_allow_html=True)
-        for district, count in jammu_sites_per_district.items():
-            st.markdown(f"""
-            <div style='background: rgba(255,255,255,0.05); padding: 5px 10px; margin: 5px 0; border-radius: 5px;'>
-                <span style='color: white;'>{district}: </span>
-                <span style='color: #ffd700; font-weight: 700;'>{count} sites</span>
-            </div>
-            """, unsafe_allow_html=True)
+        for category, count in jammu_category_counts.items():
+            if count > 0:
+                emoji = "🛕" if category == "Temples" else "🏰" if category == "Forts" else "🌳" if category == "Parks & Zoos" else "🦌" if category == "Wildlife & Nature" else "📍"
+                st.markdown(f"""
+                <div style='background: rgba(255,255,255,0.05); padding: 5px 10px; margin: 5px 0; border-radius: 5px;'>
+                    <span style='color: white;'>{emoji} {category}: </span>
+                    <span style='color: #ffd700; font-weight: 700;'>{count} sites</span>
+                </div>
+                """, unsafe_allow_html=True)
     
     with col2:
         st.markdown("<h3 style='color: #ffd700; font-size: 1.5rem;'>🏞️ Kashmir Valley</h3>", unsafe_allow_html=True)
-        for district, count in kashmir_sites_per_district.items():
-            st.markdown(f"""
-            <div style='background: rgba(255,255,255,0.05); padding: 5px 10px; margin: 5px 0; border-radius: 5px;'>
-                <span style='color: white;'>{district}: </span>
-                <span style='color: #ffd700; font-weight: 700;'>{count} sites</span>
+        for category, count in kashmir_category_counts.items():
+            if count > 0:
+                emoji = "🛕" if category == "Temples" else "🏰" if category == "Forts" else "🌳" if category == "Parks & Zoos" else "🦌" if category == "Wildlife & Nature" else "📍"
+                st.markdown(f"""
+                <div style='background: rgba(255,255,255,0.05); padding: 5px 10px; margin: 5px 0; border-radius: 5px;'>
+                    <span style='color: white;'>{emoji} {category}: </span>
+                    <span style='color: #ffd700; font-weight: 700;'>{count} sites</span>
+                </div>
+                """, unsafe_allow_html=True)
+    
+    # Featured sites by category
+    st.subheader("🌟 Featured by Category")
+    tab1, tab2, tab3, tab4 = st.tabs(["🛕 Temples", "🏰 Forts", "🌳 Parks & Zoos", "🦌 Wildlife & Nature"])
+    
+    with tab1:
+        col1, col2, col3 = st.columns(3)
+        with col1:
+            st.markdown("""
+            <div style='background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; border: 1px solid #ffd700; text-align: center;'>
+                <h4 style='color: #ffd700;'>Mata Vaishno Devi</h4>
+                <p style='color: white;'>Reasi District</p>
+                <span class='category-badge badge-temple'>Temple</span>
+            </div>
+            """, unsafe_allow_html=True)
+        with col2:
+            st.markdown("""
+            <div style='background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; border: 1px solid #ffd700; text-align: center;'>
+                <h4 style='color: #ffd700;'>Shankaracharya Temple</h4>
+                <p style='color: white;'>Srinagar District</p>
+                <span class='category-badge badge-temple'>Temple</span>
+            </div>
+            """, unsafe_allow_html=True)
+        with col3:
+            st.markdown("""
+            <div style='background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; border: 1px solid #ffd700; text-align: center;'>
+                <h4 style='color: #ffd700;'>Raghunath Temple</h4>
+                <p style='color: white;'>Jammu District</p>
+                <span class='category-badge badge-temple'>Temple</span>
             </div>
             """, unsafe_allow_html=True)
     
-    # Featured sites
-    st.subheader("🌟 Featured Destinations")
-    feat_col1, feat_col2, feat_col3 = st.columns(3)
-    
-    featured = [
-        ("Dachigam National Park", "Srinagar", 34.1372, 74.9339),
-        ("Kishtwar National Park", "Kishtwar", 33.5600, 76.1000),
-        ("Overa-Aru Wildlife", "Anantnag", 34.0000, 75.2500)
-    ]
-    
-    for idx, (name, district, lat, lon) in enumerate(featured):
-        with [feat_col1, feat_col2, feat_col3][idx]:
-            st.markdown(f"""
+    with tab2:
+        col1, col2, col3 = st.columns(3)
+        with col1:
+            st.markdown("""
             <div style='background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; border: 1px solid #ffd700; text-align: center;'>
-                <h4 style='color: #ffd700;'>{name}</h4>
-                <p style='color: white;'>District: {district}</p>
-                <p style='color: #ffd700; font-size: 0.9rem;'>{lat:.4f}, {lon:.4f}</p>
+                <h4 style='color: #ffd700;'>Bahu Fort</h4>
+                <p style='color: white;'>Jammu District</p>
+                <span class='category-badge badge-fort'>Fort</span>
+            </div>
+            """, unsafe_allow_html=True)
+        with col2:
+            st.markdown("""
+            <div style='background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; border: 1px solid #ffd700; text-align: center;'>
+                <h4 style='color: #ffd700;'>Jasrota Fort</h4>
+                <p style='color: white;'>Kathua District</p>
+                <span class='category-badge badge-fort'>Fort</span>
+            </div>
+            """, unsafe_allow_html=True)
+        with col3:
+            st.markdown("""
+            <div style='background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; border: 1px solid #ffd700; text-align: center;'>
+                <h4 style='color: #ffd700;'>Rajouri Fort</h4>
+                <p style='color: white;'>Rajouri District</p>
+                <span class='category-badge badge-fort'>Fort</span>
+            </div>
+            """, unsafe_allow_html=True)
+    
+    with tab3:
+        col1, col2, col3 = st.columns(3)
+        with col1:
+            st.markdown("""
+            <div style='background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; border: 1px solid #ffd700; text-align: center;'>
+                <h4 style='color: #ffd700;'>Mughal Gardens</h4>
+                <p style='color: white;'>Srinagar District</p>
+                <span class='category-badge badge-park'>Park</span>
+            </div>
+            """, unsafe_allow_html=True)
+        with col2:
+            st.markdown("""
+            <div style='background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; border: 1px solid #ffd700; text-align: center;'>
+                <h4 style='color: #ffd700;'>KK Birla Park</h4>
+                <p style='color: white;'>Kathua District</p>
+                <span class='category-badge badge-park'>Park</span>
+            </div>
+            """, unsafe_allow_html=True)
+        with col3:
+            st.markdown("""
+            <div style='background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; border: 1px solid #ffd700; text-align: center;'>
+                <h4 style='color: #ffd700;'>Jambu Zoo</h4>
+                <p style='color: white;'>Jammu District</p>
+                <span class='category-badge badge-park'>Zoo</span>
+            </div>
+            """, unsafe_allow_html=True)
+    
+    with tab4:
+        col1, col2, col3 = st.columns(3)
+        with col1:
+            st.markdown("""
+            <div style='background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; border: 1px solid #ffd700; text-align: center;'>
+                <h4 style='color: #ffd700;'>Dachigam National Park</h4>
+                <p style='color: white;'>Srinagar District</p>
+                <span class='category-badge badge-wildlife'>Sanctuary</span>
+            </div>
+            """, unsafe_allow_html=True)
+        with col2:
+            st.markdown("""
+            <div style='background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; border: 1px solid #ffd700; text-align: center;'>
+                <h4 style='color: #ffd700;'>Kishtwar National Park</h4>
+                <p style='color: white;'>Kishtwar District</p>
+                <span class='category-badge badge-wildlife'>Sanctuary</span>
+            </div>
+            """, unsafe_allow_html=True)
+        with col3:
+            st.markdown("""
+            <div style='background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; border: 1px solid #ffd700; text-align: center;'>
+                <h4 style='color: #ffd700;'>Gulmarg Wildlife Sanctuary</h4>
+                <p style='color: white;'>Baramulla District</p>
+                <span class='category-badge badge-wildlife'>Sanctuary</span>
             </div>
             """, unsafe_allow_html=True)
     
     st.video("https://youtu.be/vOM2TjbJT9g?si=n4XzMt2HzHhLzH9n")
 
 elif menu == "🏔️ Jammu Division":
-    st.header(f"🏔️ Jammu Division - District Wise ({total_jammu_sites} Sites)")
+    st.header(f"🏔️ Jammu Division - Category Wise ({total_jammu_sites} Sites)")
     
     # District selector
     st.markdown("<div class='district-selector'>", unsafe_allow_html=True)
@@ -940,82 +1121,141 @@ elif menu == "🏔️ Jammu Division":
     )
     st.markdown("</div>", unsafe_allow_html=True)
     
+    # Category filter
+    st.markdown("<div class='category-filter'>", unsafe_allow_html=True)
+    categories = ["All Categories", "Temples", "Forts", "Parks & Zoos", "Wildlife & Nature", "Other Attractions"]
+    selected_category = st.selectbox("🔍 Filter by Category:", categories)
+    st.markdown("</div>", unsafe_allow_html=True)
+    
     # Search
-    search = st.text_input("🔍 Search destinations:", "", key="search_jammu")
+    search = st.text_input("🔎 Search destinations:", "", key="search_jammu")
     
     # Display sites based on selection
     if selected_district == "All Districts":
-        for district, sites in jammu_districts.items():
-            st.markdown(f"<h3>📍 {district} District ({len(sites)} sites)</h3>", unsafe_allow_html=True)
+        for district, categories_data in jammu_categorized.items():
+            district_has_sites = False
+            for category, sites in categories_data.items():
+                if selected_category != "All Categories" and category != selected_category:
+                    continue
+                if sites and (search == "" or any(search.lower() in place.lower() for place in sites.keys())):
+                    district_has_sites = True
+                    break
             
-            for place, info in sites.items():
-                if search.lower() in place.lower() or search == "":
-                    with st.expander(f"🚩 {place} - {info['description']}"):
-                        # District badge
-                        st.markdown(f"<span class='district-badge'>📍 District: {district}</span>", unsafe_allow_html=True)
+            if district_has_sites:
+                st.markdown(f"<h3>📍 {district} District</h3>", unsafe_allow_html=True)
+                
+                for category, sites in categories_data.items():
+                    if selected_category != "All Categories" and category != selected_category:
+                        continue
+                    
+                    if sites:
+                        # Filter sites by search
+                        filtered_sites = {place: info for place, info in sites.items() 
+                                        if search.lower() in place.lower() or search == ""}
                         
-                        tab1, tab2, tab3 = st.tabs(["📜 History & Audio", "🗺️ Interactive 3D Map", "🎥 Video Tour"])
-                        
-                        with tab1:
-                            col1, col2 = st.columns([3, 1])
-                            with col1:
-                                st.write(info["history"])
-                            with col2:
-                                st.markdown(f"""
-                                <div style='background: rgba(255,215,0,0.1); padding: 10px; border-radius: 10px;'>
-                                    <p style='color: #ffd700; font-weight: 700;'>📍 Location</p>
-                                    <p style='color: white;'>Lat: {info['lat']:.4f}</p>
-                                    <p style='color: white;'>Lon: {info['lon']:.4f}</p>
-                                </div>
-                                """, unsafe_allow_html=True)
+                        if filtered_sites:
+                            # Category badge
+                            badge_class = "badge-temple" if category == "Temples" else "badge-fort" if category == "Forts" else "badge-park" if category == "Parks & Zoos" else "badge-wildlife" if category == "Wildlife & Nature" else ""
+                            emoji = "🛕" if category == "Temples" else "🏰" if category == "Forts" else "🌳" if category == "Parks & Zoos" else "🦌" if category == "Wildlife & Nature" else "📍"
                             
-                            if st.button(f"🔊 Listen to History", key=f"btn_jammu_{district}_{place}"):
-                                audio_file = play_audio(info["history"], place)
-                                st.audio(audio_file)
-                        
-                        with tab2:
-                            display_map_separately(info["lat"], info["lon"], place)
-                        
-                        with tab3:
-                            st.video(info["video"])
-    else:
-        # Show selected district only
-        st.markdown(f"<h3>📍 {selected_district} District</h3>", unsafe_allow_html=True)
-        sites = jammu_districts[selected_district]
-        
-        for place, info in sites.items():
-            if search.lower() in place.lower() or search == "":
-                with st.expander(f"🚩 {place} - {info['description']}"):
-                    # District badge
-                    st.markdown(f"<span class='district-badge'>📍 District: {selected_district}</span>", unsafe_allow_html=True)
-                    
-                    tab1, tab2, tab3 = st.tabs(["📜 History & Audio", "🗺️ Interactive 3D Map", "🎥 Video Tour"])
-                    
-                    with tab1:
-                        col1, col2 = st.columns([3, 1])
-                        with col1:
-                            st.write(info["history"])
-                        with col2:
                             st.markdown(f"""
-                            <div style='background: rgba(255,215,0,0.1); padding: 10px; border-radius: 10px;'>
-                                <p style='color: #ffd700; font-weight: 700;'>📍 Location</p>
-                                <p style='color: white;'>Lat: {info['lat']:.4f}</p>
-                                <p style='color: white;'>Lon: {info['lon']:.4f}</p>
+                            <div style='margin: 15px 0 5px 0;'>
+                                <span class='category-badge {badge_class}'>{emoji} {category} ({len(filtered_sites)})</span>
                             </div>
                             """, unsafe_allow_html=True)
-                        
-                        if st.button(f"🔊 Listen to History", key=f"btn_jammu_{selected_district}_{place}"):
-                            audio_file = play_audio(info["history"], place)
-                            st.audio(audio_file)
+                            
+                            for place, info in filtered_sites.items():
+                                with st.expander(f"📍 {place} - {info['description']}"):
+                                    # District badge
+                                    st.markdown(f"<span class='district-badge'>📍 District: {district}</span>", unsafe_allow_html=True)
+                                    
+                                    # Category badge
+                                    st.markdown(f"<span class='category-badge {badge_class}' style='margin-left: 10px;'>{emoji} {category}</span>", unsafe_allow_html=True)
+                                    
+                                    tab1, tab2, tab3 = st.tabs(["📜 History & Audio", "🗺️ Interactive 3D Map", "🎥 Video Tour"])
+                                    
+                                    with tab1:
+                                        col1, col2 = st.columns([3, 1])
+                                        with col1:
+                                            st.write(info["history"])
+                                        with col2:
+                                            st.markdown(f"""
+                                            <div style='background: rgba(255,215,0,0.1); padding: 10px; border-radius: 10px;'>
+                                                <p style='color: #ffd700; font-weight: 700;'>📍 Location</p>
+                                                <p style='color: white;'>Lat: {info['lat']:.4f}</p>
+                                                <p style='color: white;'>Lon: {info['lon']:.4f}</p>
+                                            </div>
+                                            """, unsafe_allow_html=True)
+                                        
+                                        if st.button(f"🔊 Listen to History", key=f"btn_jammu_{district}_{category}_{place}"):
+                                            audio_file = play_audio(info["history"], place)
+                                            st.audio(audio_file)
+                                    
+                                    with tab2:
+                                        display_map_separately(info["lat"], info["lon"], place)
+                                    
+                                    with tab3:
+                                        st.video(info["video"])
+    else:
+        # Show selected district only with categories
+        st.markdown(f"<h3>📍 {selected_district} District</h3>", unsafe_allow_html=True)
+        categories_data = jammu_categorized[selected_district]
+        
+        for category, sites in categories_data.items():
+            if selected_category != "All Categories" and category != selected_category:
+                continue
+            
+            if sites:
+                # Filter sites by search
+                filtered_sites = {place: info for place, info in sites.items() 
+                                if search.lower() in place.lower() or search == ""}
+                
+                if filtered_sites:
+                    # Category badge
+                    badge_class = "badge-temple" if category == "Temples" else "badge-fort" if category == "Forts" else "badge-park" if category == "Parks & Zoos" else "badge-wildlife" if category == "Wildlife & Nature" else ""
+                    emoji = "🛕" if category == "Temples" else "🏰" if category == "Forts" else "🌳" if category == "Parks & Zoos" else "🦌" if category == "Wildlife & Nature" else "📍"
                     
-                    with tab2:
-                        display_map_separately(info["lat"], info["lon"], place)
+                    st.markdown(f"""
+                    <div style='margin: 15px 0 5px 0;'>
+                        <span class='category-badge {badge_class}'>{emoji} {category} ({len(filtered_sites)})</span>
+                    </div>
+                    """, unsafe_allow_html=True)
                     
-                    with tab3:
-                        st.video(info["video"])
+                    for place, info in filtered_sites.items():
+                        with st.expander(f"📍 {place} - {info['description']}"):
+                            # District badge
+                            st.markdown(f"<span class='district-badge'>📍 District: {selected_district}</span>", unsafe_allow_html=True)
+                            
+                            # Category badge
+                            st.markdown(f"<span class='category-badge {badge_class}' style='margin-left: 10px;'>{emoji} {category}</span>", unsafe_allow_html=True)
+                            
+                            tab1, tab2, tab3 = st.tabs(["📜 History & Audio", "🗺️ Interactive 3D Map", "🎥 Video Tour"])
+                            
+                            with tab1:
+                                col1, col2 = st.columns([3, 1])
+                                with col1:
+                                    st.write(info["history"])
+                                with col2:
+                                    st.markdown(f"""
+                                    <div style='background: rgba(255,215,0,0.1); padding: 10px; border-radius: 10px;'>
+                                        <p style='color: #ffd700; font-weight: 700;'>📍 Location</p>
+                                        <p style='color: white;'>Lat: {info['lat']:.4f}</p>
+                                        <p style='color: white;'>Lon: {info['lon']:.4f}</p>
+                                    </div>
+                                    """, unsafe_allow_html=True)
+                                
+                                if st.button(f"🔊 Listen to History", key=f"btn_jammu_{selected_district}_{category}_{place}"):
+                                    audio_file = play_audio(info["history"], place)
+                                    st.audio(audio_file)
+                            
+                            with tab2:
+                                display_map_separately(info["lat"], info["lon"], place)
+                            
+                            with tab3:
+                                st.video(info["video"])
 
 elif menu == "🏞️ Kashmir Valley":
-    st.header(f"🏞️ Kashmir Valley - District Wise ({total_kashmir_sites} Sites)")
+    st.header(f"🏞️ Kashmir Valley - Category Wise ({total_kashmir_sites} Sites)")
     
     # District selector
     st.markdown("<div class='district-selector'>", unsafe_allow_html=True)
@@ -1025,79 +1265,138 @@ elif menu == "🏞️ Kashmir Valley":
     )
     st.markdown("</div>", unsafe_allow_html=True)
     
+    # Category filter
+    st.markdown("<div class='category-filter'>", unsafe_allow_html=True)
+    categories = ["All Categories", "Temples", "Forts", "Parks & Zoos", "Wildlife & Nature", "Other Attractions"]
+    selected_category = st.selectbox("🔍 Filter by Category:", categories, key="kashmir_category")
+    st.markdown("</div>", unsafe_allow_html=True)
+    
     # Search
-    search = st.text_input("🔍 Search destinations:", "", key="search_kashmir")
+    search = st.text_input("🔎 Search destinations:", "", key="search_kashmir")
     
     # Display sites based on selection
     if selected_district == "All Districts":
-        for district, sites in kashmir_districts.items():
-            st.markdown(f"<h3>📍 {district} District ({len(sites)} sites)</h3>", unsafe_allow_html=True)
+        for district, categories_data in kashmir_categorized.items():
+            district_has_sites = False
+            for category, sites in categories_data.items():
+                if selected_category != "All Categories" and category != selected_category:
+                    continue
+                if sites and (search == "" or any(search.lower() in place.lower() for place in sites.keys())):
+                    district_has_sites = True
+                    break
             
-            for place, info in sites.items():
-                if search.lower() in place.lower() or search == "":
-                    with st.expander(f"📍 {place} - {info['description']}"):
-                        # District badge
-                        st.markdown(f"<span class='district-badge'>📍 District: {district}</span>", unsafe_allow_html=True)
+            if district_has_sites:
+                st.markdown(f"<h3>📍 {district} District</h3>", unsafe_allow_html=True)
+                
+                for category, sites in categories_data.items():
+                    if selected_category != "All Categories" and category != selected_category:
+                        continue
+                    
+                    if sites:
+                        # Filter sites by search
+                        filtered_sites = {place: info for place, info in sites.items() 
+                                        if search.lower() in place.lower() or search == ""}
                         
-                        tab1, tab2, tab3 = st.tabs(["📜 History & Audio", "🗺️ Interactive 3D Map", "🎥 Video Tour"])
-                        
-                        with tab1:
-                            col1, col2 = st.columns([3, 1])
-                            with col1:
-                                st.write(info["history"])
-                            with col2:
-                                st.markdown(f"""
-                                <div style='background: rgba(255,215,0,0.1); padding: 10px; border-radius: 10px;'>
-                                    <p style='color: #ffd700; font-weight: 700;'>📍 Location</p>
-                                    <p style='color: white;'>Lat: {info['lat']:.4f}</p>
-                                    <p style='color: white;'>Lon: {info['lon']:.4f}</p>
-                                </div>
-                                """, unsafe_allow_html=True)
+                        if filtered_sites:
+                            # Category badge
+                            badge_class = "badge-temple" if category == "Temples" else "badge-fort" if category == "Forts" else "badge-park" if category == "Parks & Zoos" else "badge-wildlife" if category == "Wildlife & Nature" else ""
+                            emoji = "🛕" if category == "Temples" else "🏰" if category == "Forts" else "🌳" if category == "Parks & Zoos" else "🦌" if category == "Wildlife & Nature" else "📍"
                             
-                            if st.button(f"🔊 Listen to History", key=f"btn_kashmir_{district}_{place}"):
-                                audio_file = play_audio(info["history"], place)
-                                st.audio(audio_file)
-                        
-                        with tab2:
-                            display_map_separately(info["lat"], info["lon"], place)
-                        
-                        with tab3:
-                            st.video(info["video"])
-    else:
-        # Show selected district only
-        st.markdown(f"<h3>📍 {selected_district} District</h3>", unsafe_allow_html=True)
-        sites = kashmir_districts[selected_district]
-        
-        for place, info in sites.items():
-            if search.lower() in place.lower() or search == "":
-                with st.expander(f"📍 {place} - {info['description']}"):
-                    # District badge
-                    st.markdown(f"<span class='district-badge'>📍 District: {selected_district}</span>", unsafe_allow_html=True)
-                    
-                    tab1, tab2, tab3 = st.tabs(["📜 History & Audio", "🗺️ Interactive 3D Map", "🎥 Video Tour"])
-                    
-                    with tab1:
-                        col1, col2 = st.columns([3, 1])
-                        with col1:
-                            st.write(info["history"])
-                        with col2:
                             st.markdown(f"""
-                            <div style='background: rgba(255,215,0,0.1); padding: 10px; border-radius: 10px;'>
-                                <p style='color: #ffd700; font-weight: 700;'>📍 Location</p>
-                                <p style='color: white;'>Lat: {info['lat']:.4f}</p>
-                                <p style='color: white;'>Lon: {info['lon']:.4f}</p>
+                            <div style='margin: 15px 0 5px 0;'>
+                                <span class='category-badge {badge_class}'>{emoji} {category} ({len(filtered_sites)})</span>
                             </div>
                             """, unsafe_allow_html=True)
-                        
-                        if st.button(f"🔊 Listen to History", key=f"btn_kashmir_{selected_district}_{place}"):
-                            audio_file = play_audio(info["history"], place)
-                            st.audio(audio_file)
+                            
+                            for place, info in filtered_sites.items():
+                                with st.expander(f"📍 {place} - {info['description']}"):
+                                    # District badge
+                                    st.markdown(f"<span class='district-badge'>📍 District: {district}</span>", unsafe_allow_html=True)
+                                    
+                                    # Category badge
+                                    st.markdown(f"<span class='category-badge {badge_class}' style='margin-left: 10px;'>{emoji} {category}</span>", unsafe_allow_html=True)
+                                    
+                                    tab1, tab2, tab3 = st.tabs(["📜 History & Audio", "🗺️ Interactive 3D Map", "🎥 Video Tour"])
+                                    
+                                    with tab1:
+                                        col1, col2 = st.columns([3, 1])
+                                        with col1:
+                                            st.write(info["history"])
+                                        with col2:
+                                            st.markdown(f"""
+                                            <div style='background: rgba(255,215,0,0.1); padding: 10px; border-radius: 10px;'>
+                                                <p style='color: #ffd700; font-weight: 700;'>📍 Location</p>
+                                                <p style='color: white;'>Lat: {info['lat']:.4f}</p>
+                                                <p style='color: white;'>Lon: {info['lon']:.4f}</p>
+                                            </div>
+                                            """, unsafe_allow_html=True)
+                                        
+                                        if st.button(f"🔊 Listen to History", key=f"btn_kashmir_{district}_{category}_{place}"):
+                                            audio_file = play_audio(info["history"], place)
+                                            st.audio(audio_file)
+                                    
+                                    with tab2:
+                                        display_map_separately(info["lat"], info["lon"], place)
+                                    
+                                    with tab3:
+                                        st.video(info["video"])
+    else:
+        # Show selected district only with categories
+        st.markdown(f"<h3>📍 {selected_district} District</h3>", unsafe_allow_html=True)
+        categories_data = kashmir_categorized[selected_district]
+        
+        for category, sites in categories_data.items():
+            if selected_category != "All Categories" and category != selected_category:
+                continue
+            
+            if sites:
+                # Filter sites by search
+                filtered_sites = {place: info for place, info in sites.items() 
+                                if search.lower() in place.lower() or search == ""}
+                
+                if filtered_sites:
+                    # Category badge
+                    badge_class = "badge-temple" if category == "Temples" else "badge-fort" if category == "Forts" else "badge-park" if category == "Parks & Zoos" else "badge-wildlife" if category == "Wildlife & Nature" else ""
+                    emoji = "🛕" if category == "Temples" else "🏰" if category == "Forts" else "🌳" if category == "Parks & Zoos" else "🦌" if category == "Wildlife & Nature" else "📍"
                     
-                    with tab2:
-                        display_map_separately(info["lat"], info["lon"], place)
+                    st.markdown(f"""
+                    <div style='margin: 15px 0 5px 0;'>
+                        <span class='category-badge {badge_class}'>{emoji} {category} ({len(filtered_sites)})</span>
+                    </div>
+                    """, unsafe_allow_html=True)
                     
-                    with tab3:
-                        st.video(info["video"])
+                    for place, info in filtered_sites.items():
+                        with st.expander(f"📍 {place} - {info['description']}"):
+                            # District badge
+                            st.markdown(f"<span class='district-badge'>📍 District: {selected_district}</span>", unsafe_allow_html=True)
+                            
+                            # Category badge
+                            st.markdown(f"<span class='category-badge {badge_class}' style='margin-left: 10px;'>{emoji} {category}</span>", unsafe_allow_html=True)
+                            
+                            tab1, tab2, tab3 = st.tabs(["📜 History & Audio", "🗺️ Interactive 3D Map", "🎥 Video Tour"])
+                            
+                            with tab1:
+                                col1, col2 = st.columns([3, 1])
+                                with col1:
+                                    st.write(info["history"])
+                                with col2:
+                                    st.markdown(f"""
+                                    <div style='background: rgba(255,215,0,0.1); padding: 10px; border-radius: 10px;'>
+                                        <p style='color: #ffd700; font-weight: 700;'>📍 Location</p>
+                                        <p style='color: white;'>Lat: {info['lat']:.4f}</p>
+                                        <p style='color: white;'>Lon: {info['lon']:.4f}</p>
+                                    </div>
+                                    """, unsafe_allow_html=True)
+                                
+                                if st.button(f"🔊 Listen to History", key=f"btn_kashmir_{selected_district}_{category}_{place}"):
+                                    audio_file = play_audio(info["history"], place)
+                                    st.audio(audio_file)
+                            
+                            with tab2:
+                                display_map_separately(info["lat"], info["lon"], place)
+                            
+                            with tab3:
+                                st.video(info["video"])
 
 elif menu == "🗺️ Master Map":
     st.header(f"🗺️ All {total_sites} Heritage Sites on One Map")
@@ -1124,10 +1423,12 @@ elif menu == "🗺️ Master Map":
     # Add markers for Jammu Division
     for district, sites in jammu_districts.items():
         for place, info in sites.items():
+            category = categorize_site(place, info['description'])
             popup_text = f"""
             <b>{place}</b><br>
             <b>Division:</b> Jammu<br>
             <b>District:</b> {district}<br>
+            <b>Category:</b> {category}<br>
             <b>📍 Coordinates:</b> {info['lat']:.4f}, {info['lon']:.4f}<br>
             <b>📝 Description:</b> {info['description']}
             """
@@ -1142,10 +1443,12 @@ elif menu == "🗺️ Master Map":
     # Add markers for Kashmir Valley
     for district, sites in kashmir_districts.items():
         for place, info in sites.items():
+            category = categorize_site(place, info['description'])
             popup_text = f"""
             <b>{place}</b><br>
             <b>Division:</b> Kashmir<br>
             <b>District:</b> {district}<br>
+            <b>Category:</b> {category}<br>
             <b>📍 Coordinates:</b> {info['lat']:.4f}, {info['lon']:.4f}<br>
             <b>📝 Description:</b> {info['description']}
             """
@@ -1163,19 +1466,23 @@ elif menu == "🗺️ Master Map":
     # Display master map
     st_data = st_folium(master_map, width=1000, height=600)
     
-    # Show district-wise statistics
-    st.subheader("📊 District-wise Distribution")
+    # Show category-wise statistics
+    st.subheader("📊 Category-wise Distribution")
     col1, col2 = st.columns(2)
     
     with col1:
         st.markdown("<h3 style='color: #ffd700;'>🏔️ Jammu Division</h3>", unsafe_allow_html=True)
-        for district, count in jammu_sites_per_district.items():
-            st.write(f"📍 {district}: {count} sites")
+        for category, count in jammu_category_counts.items():
+            if count > 0:
+                emoji = "🛕" if category == "Temples" else "🏰" if category == "Forts" else "🌳" if category == "Parks & Zoos" else "🦌" if category == "Wildlife & Nature" else "📍"
+                st.write(f"{emoji} {category}: {count} sites")
     
     with col2:
         st.markdown("<h3 style='color: #ffd700;'>🏞️ Kashmir Valley</h3>", unsafe_allow_html=True)
-        for district, count in kashmir_sites_per_district.items():
-            st.write(f"📍 {district}: {count} sites")
+        for category, count in kashmir_category_counts.items():
+            if count > 0:
+                emoji = "🛕" if category == "Temples" else "🏰" if category == "Forts" else "🌳" if category == "Parks & Zoos" else "🦌" if category == "Wildlife & Nature" else "📍"
+                st.write(f"{emoji} {category}: {count} sites")
 
 elif menu == "📖 About":
     st.header("📖 Project Details & Vision")
@@ -1192,7 +1499,8 @@ elif menu == "📖 About":
         • 🏔️ Jammu Division: {total_jammu_sites} Sites in {len(jammu_district_list)} Districts<br>
         • 🏞️ Kashmir Valley: {total_kashmir_sites} Sites in {len(kashmir_district_list)} Districts<br>
         • 🗺️ Interactive 3D Maps: {total_sites} Individual Maps + 1 Master Map<br>
-        • 🎵 AI Voice Guides: {total_sites} Audio Files (Male AI Voice)
+        • 🎵 AI Voice Guides: {total_sites} Audio Files (Male AI Voice)<br>
+        • 🏷️ Categories: Temples, Forts, Parks & Zoos, Wildlife & Nature
         </p>
     </div>
     """, unsafe_allow_html=True)
