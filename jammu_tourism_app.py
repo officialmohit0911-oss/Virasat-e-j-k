@@ -21,7 +21,7 @@ st.set_page_config(
 st.markdown("""
     <style>
     /* Import Google Fonts */
-    @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Poppins:wght@300;400;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Poppins:wght@300;400;600;700&family=Cinzel+Decorative:wght@400;700;900&display=swap');
     
     /* Global Styles */
     * {
@@ -57,51 +57,66 @@ st.markdown("""
         z-index: 1;
     }
     
-    /* 🔥 PREMIUM CINEMATIC MAIN TITLE ANIMATION - ENHANCED 🔥 */
+    /* 🔥 PREMIUM CINEMATIC MAIN TITLE - ULTIMATE EDITION 🔥 */
     .hero-container {
-        background: linear-gradient(145deg, 
-            rgba(255, 255, 255, 0.25) 0%, 
-            rgba(255, 215, 0, 0.15) 50%,
-            rgba(255, 255, 255, 0.25) 100%
+        background: linear-gradient(165deg, 
+            rgba(10, 10, 10, 0.85) 0%,        /* Dark base for contrast */
+            rgba(50, 25, 0, 0.9) 40%,          /* Deep amber */
+            rgba(139, 69, 19, 0.8) 70%,         /* Saddle brown */
+            rgba(0, 0, 0, 0.85) 100%            /* Black edge */
         );
-        backdrop-filter: blur(20px);
-        padding: 60px 30px;
-        border-radius: 50px;
-        border: 3px solid transparent;
-        border-bottom: 8px solid #FF6600;
-        border-image: linear-gradient(45deg, #FFD700, #FF6600, #FF4500);
-        border-image-slice: 1;
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        padding: 50px 30px 60px 30px;
+        border-radius: 60px 60px 40px 40px;
+        border: 2px solid rgba(255, 215, 0, 0.6);
+        border-top: 4px solid #FFD700;
+        border-bottom: 10px solid #FF4500;
         margin: 20px auto 50px auto;
         text-align: center;
-        overflow: hidden;
         position: relative;
         box-shadow: 
-            0 30px 50px rgba(0, 0, 0, 0.4),
-            0 0 0 2px rgba(255, 215, 0, 0.3) inset,
-            0 0 30px rgba(255, 215, 0, 0.5);
-        animation: premiumDropIn 1.5s cubic-bezier(0.16, 1, 0.3, 1) forwards, 
-                   premiumGlow 3s ease-in-out infinite alternate 1.5s;
+            0 0 0 4px rgba(0, 0, 0, 0.8),        /* Outer deep shadow */
+            0 30px 50px -15px black,
+            0 0 40px rgba(255, 69, 0, 0.7),       /* Orange glow */
+            0 0 80px rgba(255, 215, 0, 0.5),      /* Gold glow */
+            inset 0 0 30px rgba(255, 140, 0, 0.6); /* Inner fiery glow */
+        animation: epicEntry 1.8s cubic-bezier(0.19, 1, 0.22, 1) forwards;
+        transform-style: preserve-3d;
+        perspective: 1000px;
     }
 
-    /* Premium shine effect overlay */
+    /* 3D Tilt effect on hover (optional but premium) */
+    .hero-container:hover {
+        transform: rotateX(2deg) rotateY(-1deg) scale(1.02);
+        box-shadow: 
+            0 0 0 4px rgba(0, 0, 0, 0.9),
+            0 40px 70px -10px black,
+            0 0 60px rgba(255, 100, 0, 0.9),
+            0 0 100px rgba(255, 215, 0, 0.7),
+            inset 0 0 40px #FF8C00;
+        transition: all 0.5s ease;
+        border-bottom-color: #FF8C00;
+    }
+
+    /* Burning gold edges */
     .hero-container::before {
         content: '';
         position: absolute;
-        top: -50%;
-        left: -50%;
-        width: 200%;
-        height: 200%;
-        background: linear-gradient(
-            45deg,
-            transparent 30%,
-            rgba(255, 255, 255, 0.3) 50%,
-            transparent 70%
-        );
-        animation: shine 8s infinite linear;
-        pointer-events: none;
+        top: -5px;
+        left: -5px;
+        right: -5px;
+        bottom: -5px;
+        background: linear-gradient(45deg, #FFD700, #FF4500, #8B0000, #FFD700);
+        background-size: 300% 300%;
+        border-radius: 65px 65px 45px 45px;
+        z-index: -2;
+        animation: borderFire 8s ease infinite;
+        filter: blur(8px);
+        opacity: 0.7;
     }
 
-    /* Golden border corners */
+    /* Inner light streaks */
     .hero-container::after {
         content: '';
         position: absolute;
@@ -109,237 +124,184 @@ st.markdown("""
         left: 10px;
         right: 10px;
         bottom: 10px;
-        border: 2px solid rgba(255, 215, 0, 0.3);
-        border-radius: 40px;
+        border: 3px solid rgba(255, 255, 255, 0.15);
+        border-radius: 50px;
         pointer-events: none;
-        animation: borderPulse 3s ease-in-out infinite;
+        animation: innerPulse 3s ease-in-out infinite;
     }
 
-    @keyframes premiumDropIn {
-        0% { 
-            transform: translateY(-120px) scale(0.8) rotate(-2deg); 
-            opacity: 0; 
-            box-shadow: 0 0 0 rgba(255,215,0,0);
+    @keyframes epicEntry {
+        0% {
+            opacity: 0;
+            transform: translateY(-150px) scale(0.5) rotate(-5deg);
+            filter: blur(15px);
+            box-shadow: 0 0 0 transparent;
         }
-        50% { 
-            transform: translateY(10px) scale(1.02) rotate(1deg); 
-            opacity: 0.9; 
-            box-shadow: 0 40px 70px rgba(255,102,0,0.5);
+        40% {
+            opacity: 0.9;
+            transform: translateY(20px) scale(1.05) rotate(1deg);
+            filter: blur(0px);
+            box-shadow: 0 0 50px #FF8C00;
         }
-        100% { 
-            transform: translateY(0) scale(1) rotate(0); 
-            opacity: 1; 
-            box-shadow: 0 30px 50px rgba(0,0,0,0.4), 0 0 30px rgba(255,215,0,0.5);
-        }
-    }
-
-    @keyframes premiumGlow {
-        0% { 
-            box-shadow: 0 30px 50px rgba(0,0,0,0.4), 
-                        0 0 20px rgba(255, 215, 0, 0.3),
-                        0 0 0 2px rgba(255, 215, 0, 0.2) inset;
-            border-bottom-color: #FF6600;
-        }
-        100% { 
-            box-shadow: 0 40px 70px rgba(255,102,0,0.5),
-                        0 0 50px rgba(255, 215, 0, 0.8),
-                        0 0 0 4px rgba(255, 215, 0, 0.4) inset;
-            border-bottom-color: #FFD700;
+        100% {
+            opacity: 1;
+            transform: translateY(0) scale(1) rotate(0deg);
+            box-shadow: 
+                0 0 0 4px rgba(0, 0, 0, 0.8),
+                0 30px 50px -15px black,
+                0 0 40px rgba(255, 69, 0, 0.7),
+                0 0 80px rgba(255, 215, 0, 0.5),
+                inset 0 0 30px rgba(255, 140, 0, 0.6);
         }
     }
 
-    @keyframes shine {
-        0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
-        100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+    @keyframes borderFire {
+        0% { background-position: 0% 50%; opacity: 0.6; }
+        50% { background-position: 100% 50%; opacity: 1; }
+        100% { background-position: 0% 50%; opacity: 0.6; }
     }
 
-    @keyframes borderPulse {
+    @keyframes innerPulse {
         0% { border-color: rgba(255, 215, 0, 0.2); }
-        50% { border-color: rgba(255, 102, 0, 0.6); }
+        50% { border-color: rgba(255, 69, 0, 0.6); }
         100% { border-color: rgba(255, 215, 0, 0.2); }
     }
 
+    /* 👑 ROYAL CINZEL DECORATIVE FONT - OPTION 3 👑 */
     .hero-title {
-        font-family: 'Playfair Display', serif !important;
-        font-size: 6.2rem !important; 
+        font-family: 'Cinzel Decorative', serif !important;
+        font-size: 5.5rem !important;
         font-weight: 900 !important;
         text-transform: uppercase;
         margin: 0;
-        color: #000000 !important;
+        background: linear-gradient(180deg, 
+            #FFF8E7 20%, 
+            #FFD700 50%, 
+            #FF8C00 80%,
+            #FFFFFF 100%
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent !important;
         text-shadow: 
-            3px 3px 0px #FFD700,
-            -2px -2px 0px #FFFFFF,
-            0 0 30px rgba(255, 215, 0, 0.9),
-            0 0 60px rgba(255, 102, 0, 1);
-        animation: premiumTextReveal 2.2s cubic-bezier(0.2, 1, 0.3, 1) forwards;
-        letter-spacing: 12px;
-        position: relative;
-        z-index: 2;
+            0 0 20px #FFD700,
+            0 0 50px #FF6600,
+            3px 3px 0 #000000,
+            0 0 0 2px rgba(255,215,0,0.3);
+        letter-spacing: 8px;
+        animation: titleBlaze 2.2s ease-out forwards;
+        transform: translateZ(20px);
+        line-height: 1.3;
     }
 
-    @keyframes premiumTextReveal {
-        0% { 
-            letter-spacing: -50px; 
-            opacity: 0; 
-            filter: blur(20px); 
-            transform: scale(1.3);
+    @keyframes titleBlaze {
+        0% {
+            letter-spacing: -20px;
+            opacity: 0;
+            filter: blur(15px);
             text-shadow: 0 0 0 transparent;
         }
-        40% { 
-            opacity: 0.8; 
-            filter: blur(5px);
-            text-shadow: 2px 2px 0px #FFD700;
-        }
-        80% { 
-            letter-spacing: 14px;
-            text-shadow: 3px 3px 0px #FFD700, 0 0 40px #FF6600;
-        }
-        100% { 
-            letter-spacing: 12px; 
-            opacity: 1; 
-            filter: blur(0px); 
-            transform: scale(1);
+        50% {
+            letter-spacing: 12px;
+            opacity: 1;
+            filter: blur(0px);
             text-shadow: 
-                3px 3px 0px #FFD700,
-                -2px -2px 0px #FFFFFF,
-                0 0 30px rgba(255, 215, 0, 0.9),
-                0 0 60px rgba(255, 102, 0, 1);
+                0 0 30px gold,
+                0 0 60px orange,
+                2px 2px 0 black;
+        }
+        100% {
+            letter-spacing: 8px;
+            text-shadow: 
+                0 0 20px #FFD700,
+                0 0 50px #FF6600,
+                3px 3px 0 #000000,
+                0 0 0 2px rgba(255,215,0,0.3);
         }
     }
 
     .hero-subtitle {
         font-family: 'Poppins', sans-serif !important;
-        font-size: 2rem !important;
-        background: linear-gradient(135deg, #FFD700, #FFA500);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-        letter-spacing: 6px;
-        font-weight: 800;
+        font-size: 1.8rem !important;
+        color: #FFE4B5 !important;
+        letter-spacing: 4px;
+        font-weight: 700;
         text-transform: uppercase;
         margin-top: 20px;
         opacity: 0;
-        animation: premiumSlideUp 1.2s ease-out forwards 1.8s;
-        text-shadow: 0 2px 10px rgba(255,215,0,0.5);
-        position: relative;
-        z-index: 2;
-        padding: 5px 20px;
+        animation: subtitleRise 1.4s ease forwards 1.6s;
+        text-shadow: 
+            0 0 15px #FF8C00,
+            2px 2px 0 #000,
+            -1px -1px 0 #000;
+        background: linear-gradient(90deg, transparent, rgba(255,215,0,0.2), transparent);
+        padding: 15px 30px;
         display: inline-block;
-        border-radius: 50px;
-        background-color: rgba(0,0,0,0.3);
+        border-radius: 40px;
         backdrop-filter: blur(5px);
-        border: 1px solid rgba(255,215,0,0.3);
     }
 
-    @keyframes premiumSlideUp {
-        0% { 
-            opacity: 0; 
-            transform: translateY(40px) scale(0.9);
-            text-shadow: 0 0 0 transparent;
-        }
-        100% { 
-            opacity: 1; 
-            transform: translateY(0) scale(1);
-            text-shadow: 0 2px 20px rgba(255,215,0,0.8);
-        }
+    @keyframes subtitleRise {
+        0% { opacity: 0; transform: translateY(40px) scale(0.9); }
+        100% { opacity: 1; transform: translateY(0) scale(1); }
     }
 
     .hero-badge {
         font-family: 'Poppins', sans-serif !important;
-        font-size: 1.2rem !important;
-        color: #ffffff;
-        letter-spacing: 4px;
-        background: linear-gradient(135deg, #FF6600, #FF4500, #FF0000);
-        background-size: 200% 200%;
+        font-size: 1.3rem !important;
+        font-weight: 800 !important;
         padding: 12px 35px;
-        border-radius: 40px;
+        background: linear-gradient(135deg, #000000, #330000, #8B0000);
+        color: #FFD700;
+        border: 2px solid #FF8C00;
+        border-radius: 50px;
         display: inline-block;
-        margin-top: 30px;
-        font-weight: 800;
-        opacity: 0;
+        margin-top: 25px;
         box-shadow: 
-            0 10px 25px rgba(255, 102, 0, 0.6),
-            0 0 0 2px rgba(255, 255, 255, 0.5) inset;
-        border: none;
-        animation: premiumPopIn 1s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards 2.2s,
-                   gradientShift 3s ease infinite;
-        position: relative;
-        z-index: 2;
+            0 10px 30px rgba(0,0,0,0.8),
+            0 0 30px #FF4500,
+            inset 0 2px 10px rgba(255,215,0,0.6);
+        animation: badgeGlow 1.5s infinite alternate;
         text-transform: uppercase;
-        transform-style: preserve-3d;
-        transform: perspective(500px) rotateX(0deg);
+        letter-spacing: 3px;
     }
 
-    .hero-badge:hover {
-        transform: perspective(500px) rotateX(5deg) translateY(-3px);
-        box-shadow: 0 20px 35px rgba(255, 102, 0, 0.8);
-        transition: all 0.3s ease;
+    @keyframes badgeGlow {
+        0% { box-shadow: 0 10px 30px black, 0 0 20px #FF4500, inset 0 2px 10px gold; }
+        100% { box-shadow: 0 15px 40px black, 0 0 50px #FF8C00, inset 0 4px 20px #FFD700; }
     }
 
-    @keyframes premiumPopIn {
-        0% { 
-            opacity: 0; 
-            transform: scale(0.3) rotate(-10deg);
-            box-shadow: 0 0 0 transparent;
-        }
-        50% { 
-            transform: scale(1.1) rotate(2deg);
-        }
-        100% { 
-            opacity: 1; 
-            transform: scale(1) rotate(0);
-            box-shadow: 0 10px 25px rgba(255,102,0,0.6), 0 0 0 2px rgba(255,255,255,0.5) inset;
-        }
+    /* Gold corner decorations */
+    .hero-container .decoration-left {
+        position: absolute;
+        left: 15px;
+        top: 15px;
+        width: 80px;
+        height: 80px;
+        border-left: 4px solid #FFD700;
+        border-top: 4px solid #FFD700;
+        border-radius: 20px 0 0 0;
+        opacity: 0.6;
+        filter: drop-shadow(0 0 8px orange);
     }
 
-    @keyframes gradientShift {
-        0% { background-position: 0% 50%; }
-        50% { background-position: 100% 50%; }
-        100% { background-position: 0% 50%; }
-    }
-
-    /* Decorative elements */
-    .hero-container .decoration-left,
     .hero-container .decoration-right {
         position: absolute;
-        width: 100px;
-        height: 100px;
-        opacity: 0.3;
-        animation: floatDecoration 6s ease-in-out infinite;
+        right: 15px;
+        bottom: 15px;
+        width: 80px;
+        height: 80px;
+        border-right: 4px solid #FFD700;
+        border-bottom: 4px solid #FFD700;
+        border-radius: 0 0 20px 0;
+        opacity: 0.6;
+        filter: drop-shadow(0 0 8px orange);
     }
 
-    .hero-container .decoration-left {
-        left: 20px;
-        top: 20px;
-        border-left: 3px solid #FFD700;
-        border-top: 3px solid #FFD700;
-    }
-
-    .hero-container .decoration-right {
-        right: 20px;
-        bottom: 20px;
-        border-right: 3px solid #FFD700;
-        border-bottom: 3px solid #FFD700;
-    }
-
-    @keyframes floatDecoration {
-        0%, 100% { transform: translateY(0) rotate(0deg); }
-        50% { transform: translateY(-10px) rotate(5deg); }
-    }
-
-    /* Responsive adjustments */
+    /* Responsive fix */
     @media (max-width: 768px) {
-        .hero-title {
-            font-size: 3.5rem !important;
-            letter-spacing: 6px;
-        }
-        .hero-subtitle {
-            font-size: 1.2rem !important;
-            letter-spacing: 3px;
-        }
-        .hero-container {
-            padding: 30px 15px;
-        }
+        .hero-title { font-size: 3.2rem !important; letter-spacing: 4px; }
+        .hero-subtitle { font-size: 1.2rem !important; letter-spacing: 2px; }
     }
     
     /* Section Headers */
