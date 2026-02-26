@@ -627,11 +627,11 @@ jammu_districts = {
     "Jammu": {
         "Maharaja Hari Singh Palace (Amar Mahal)": {
             "history": "Tawi nadi ke kinare sthit yeh shandar mahal Jammu ke aakhri Dogra shasak, Maharaja Hari Singh ka nivas sthan tha. Iski vastukala (architecture) French chateau jaisi hai. Aaj is mahal ko ek museum aur heritage hotel mein badal diya gaya hai. Museum ke andar Maharaja ka 120 kilo sone (gold) ka singhasan (throne) aur kai prachin kalakritiyan (artifacts) rakhi hain.",
-            "video": "https://www.youtube.com/watch?v=yW6PZlB5_3Q", "lat": 32.7465, "lon": 74.8690, "description": "Historic palace and museum of Dogra rulers"
+            "video": "https://youtu.be/T-syGf2Fyk0?si=grveSrqRU_CsK2SW", "lat": 32.7465, "lon": 74.8690, "description": "Historic palace and museum of Dogra rulers"
         },
         "Tirupati Balaji Temple": {
             "history": "Jammu ke Sidhra (Majeen) mein haal hi mein nirmit Sri Venkateswara Swamy Temple (Tirupati Balaji) dakshin Bharatiya vastukala (South Indian architecture) ka ek adbhut namuna hai. Is mandir ko Tirumala Tirupati Devasthanams (TTD) dwara banwaya gaya hai. Yahan aakar shraddhalu sidhe Tirupati Balaji jaisa anubhav aur aashirwad prapt kar sakte hain.",
-            "video": "https://www.youtube.com/watch?v=qTj8K-F4Hn4", "lat": 32.7535, "lon": 74.9216, "description": "South Indian architecture in Jammu"
+            "video": "https://youtu.be/OGRmL_MxfUc?si=oW6Bnk_QFH9ZO4Pt", "lat": 32.7535, "lon": 74.9216, "description": "South Indian architecture in Jammu"
         },
         "Bahu Fort": {
             "history": "Jammu shahar ke paas Tawi nadi ke kinare sthit ye prachin qila Bawe Wali Mata ke mandir ke liye jana jata hai. Ise Raja Bahulochan ne lagbhag 3000 saal pehle banwaya tha. Is qile ke andar Mata Kali ko samarpit mandir hai jahan log mangalwar aur ravivar ko bhari sankhya mein aate hain. Iske bilkul sath mein Bagh-e-Bahu namak ek khoobsurat garden bhi sthit hai.",
@@ -643,11 +643,11 @@ jammu_districts = {
         },
         "Manda Zoo": {
             "history": "Jammu shahar ke paas sthit Manda Zoo (Nature Park) ek khoobsurat wildlife sanctuary hai. Yahan aapko leopard, nilgai, barking deer aur kai tarah ke sundar pakshi dekhne ko milenge. Pahaadi ilake mein bana yeh chhota sa zoo parivar aur bachon ke sath waqt bitane aur nature ko kareeb se mehsoos karne ke liye ek behtareen jagah hai.",
-            "video": "https://www.youtube.com/watch?v=F5EWeH9ZJ4M", "lat": 32.7480, "lon": 74.8715, "description": "Wildlife sanctuary and nature park in Jammu"
+            "video": "https://youtu.be/D9IgDWMSZo8?si=OLI5jiZGDzvZ3j1C", "lat": 32.7480, "lon": 74.8715, "description": "Wildlife sanctuary and nature park in Jammu"
         },
         "Jambu Zoo (Jammu Zoo)": {
             "history": "Jammu-Srinagar National Highway par Nagrota ke paas haal hi mein shuru hua 'Jambu Zoo' North India ke sabse bade chidiya-gharon (zoos) mein se ek hai. Yahan aapko sher (lion), baagh (tiger), bhalu (bear) aur crocodiles jaise kai jangli janwar ek bade natural habitat mein ghoomte hue dikhenge. Bachon aur parivar ke liye yeh ek zabardast attraction ban chuka hai.",
-            "video": "https://www.youtube.com/watch?v=1r_qE51_tS4", "lat": 32.7885, "lon": 74.9125, "description": "One of the largest zoos in North India"
+            "video": "https://youtu.be/s9H4Yp0Gjpc?si=m0VRvcP1w4kFC88t", "lat": 32.7885, "lon": 74.9125, "description": "One of the largest zoos in North India"
         }
     },
     "Reasi": {
@@ -1495,7 +1495,7 @@ elif menu == "📖 About":
         </p>
         <p style='color: #ffffff; font-size: 1.1rem; line-height: 1.8; margin-top: 15px;'>
         <strong style='color: #ffd700;'>📊 Project Statistics:</strong><br>
-        • 🏛️ Total Heritage Sites: {total_sites}<br>
+        • 🏛️ Total Tourissm Sites: {total_sites}<br>
         • 🏔️ Jammu Division: {total_jammu_sites} Sites in {len(jammu_district_list)} Districts<br>
         • 🏞️ Kashmir Valley: {total_kashmir_sites} Sites in {len(kashmir_district_list)} Districts<br>
         • 🗺️ Interactive 3D Maps: {total_sites} Individual Maps + 1 Master Map<br>
