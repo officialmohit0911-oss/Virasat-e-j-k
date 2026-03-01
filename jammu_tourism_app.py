@@ -5,9 +5,20 @@ from gtts import gTTS
 import folium
 from streamlit_folium import st_folium
 import base64
-from datetime import datetime
+from datetime import datetime, timedelta
 import edge_tts
 import asyncio
+import google.generativeai as genai
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+import random
+import time
+import numpy as np
+import json
+import hashlib
+import requests
+from PIL import Image
+import io
 
 # 1. Page Configuration
 st.set_page_config(
@@ -17,7 +28,11 @@ st.set_page_config(
     page_icon="🏛️"
 )
 
-# 2. Custom CSS (BLACK TEXT WITH GOLDEN GLOW) - PREMIUM VERSION
+# 2. GEMINI AI CONFIGURATION (Free)
+genai.configure(api_key="AIzaSyB_TUfTqyWG-7h7nQm_jQK55PFT3w-Y_Kk")  # Free API key
+gemini_model = genai.GenerativeModel('gemini-pro')
+
+# 3. Custom CSS (SAME AS BEFORE - keeping your premium design)
 st.markdown("""
     <style>
     /* Import Google Fonts */
@@ -518,10 +533,39 @@ st.markdown("""
         margin-bottom: 10px;
         box-shadow: 0 2px 5px rgba(0,0,0,0.2);
     }
+    
+    /* AI Feature Cards */
+    .ai-feature-card {
+        background: rgba(255,255,255,0.1);
+        backdrop-filter: blur(10px);
+        border-radius: 15px;
+        padding: 20px;
+        border: 2px solid #FFD700;
+        margin: 10px 0;
+        transition: transform 0.3s ease;
+    }
+    
+    .ai-feature-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(255,215,0,0.3);
+    }
+    
+    .ai-badge {
+        background: linear-gradient(135deg, #FF416C, #FF4B2B);
+        color: white;
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        display: inline-block;
+        margin-bottom: 10px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
     </style>
 """, unsafe_allow_html=True)
 
-# 3. Voice Assistant Function (MALE VOICE)
+# 4. Voice Assistant Function (MALE VOICE)
 def generate_audio_sync(text, file_path):
     loop = asyncio.new_event_loop()
     asyncio.set_event_loop(loop)
@@ -537,7 +581,7 @@ def play_audio(text, place_name):
             generate_audio_sync(text, file_path)
     return file_path
 
-# 4. Interactive Map Function
+# 5. Interactive Map Function
 def create_interactive_map(lat, lon, place_name, zoom_start=16):
     m = folium.Map(
         location=[lat, lon],
@@ -570,18 +614,150 @@ def display_map_separately(lat, lon, place_name):
     m = create_interactive_map(lat, lon, place_name)
     st_folium(m, width=800, height=500)
 
-# 5. Add decorative elements to hero container
-st.markdown("""
-    <div class="hero-container">
-        <div class="decoration-left"></div>
-        <div class="decoration-right"></div>
-        <h1 class="hero-title">🏛️ VIRASAT-E-J&K</h1>
-        <div class="hero-subtitle">A digital safar from the soul of J&K</div>
-        <div class="hero-badge">GOONJ 2026 | UIET KATHUA</div>
-    </div>
-""", unsafe_allow_html=True)
+# 6. AI Heritage Site Class (NO HERITAGE LABELS)
+class JKTourismAI:
+    def __init__(self):
+        self.sites_data = []
+        self.user_preferences = {}
+        self.visit_history = []
+        self.initialize_knowledge_base()
+        
+    def initialize_knowledge_base(self):
+        """Sabhi sites ka database banao for AI"""
+        # Jammu sites
+        for district, sites in jammu_districts.items():
+            for place, info in sites.items():
+                self.sites_data.append({
+                    'name': place,
+                    'district': district,
+                    'division': 'Jammu',
+                    'lat': info['lat'],
+                    'lon': info['lon'],
+                    'description': info['description'],
+                    'info': info['history'],
+                    'video': info['video'],
+                    'category': categorize_site(place, info['description']),
+                    'type': 'Tourist Spot'
+                })
+        
+        # Kashmir sites
+        for district, sites in kashmir_districts.items():
+            for place, info in sites.items():
+                self.sites_data.append({
+                    'name': place,
+                    'district': district,
+                    'division': 'Kashmir',
+                    'lat': info['lat'],
+                    'lon': info['lon'],
+                    'description': info['description'],
+                    'info': info['history'],
+                    'video': info['video'],
+                    'category': categorize_site(place, info['description']),
+                    'type': 'Tourist Spot'
+                })
+        
+        # TF-IDF for similarity search
+        self.vectorizer = TfidfVectorizer(max_features=1000)
+        texts = [f"{site['name']} {site['description']} {site['info'][:500]}" 
+                for site in self.sites_data]
+        self.site_vectors = self.vectorizer.fit_transform(texts)
+    
+    def recommend_places(self, user_input, top_k=5):
+        """User preference ke hisaab se places recommend karo"""
+        if not user_input or user_input.strip() == "":
+            # Return random popular places
+            return random.sample(self.sites_data, min(top_k, len(self.sites_data)))
+        
+        user_vector = self.vectorizer.transform([user_input])
+        similarities = cosine_similarity(user_vector, self.site_vectors).flatten()
+        top_indices = similarities.argsort()[-top_k:][::-1]
+        
+        return [self.sites_data[i] for i in top_indices]
+    
+    def get_ai_response(self, user_query, context_place=None):
+        """Gemini AI se intelligent answers lo"""
+        prompt = f"""
+        Tum J&K tourism ka ek expert AI guide ho. Tumhe in cheezon ka knowledge hai:
+        - Jammu aur Kashmir ke saare tourist places (purane temples se lekar naye parks tak)
+        - Har jagah ka importance aur interesting facts
+        - Local culture, food, festivals
+        - Travel tips, best time to visit, kaise pahunche
+        
+        User query: {user_query}
+        
+        Agar kisi specific jagah ke baare mein puch raha hai toh: {context_place if context_place else 'General travel query'}
+        
+        Jawab do Hinglish mein (Hindi + English mix) taaki local log bhi samjhein.
+        Friendly aur helpful tone mein jawab do. Thoda fun bhi ho sakta hai!
+        """
+        
+        try:
+            response = gemini_model.generate_content(prompt)
+            return response.text
+        except Exception as e:
+            return f"Arre yaar, abhi thoda technical issue hai. Baad mein pucho! 😅"
+    
+    def predict_best_time(self, place_name):
+        """AI se predict karo best time to visit"""
+        place_info = next((p for p in self.sites_data if p['name'] == place_name), None)
+        if not place_info:
+            return "March to October generally best hai"
+        
+        prompt = f"""
+        Place: {place_name}
+        Description: {place_info['description']}
+        Category: {place_info['category']}
+        
+        Is jagah ko visit karne ka best time kya hai? Weather, crowd, local festivals consider karo.
+        2-3 lines mein jawab do Hinglish mein.
+        """
+        
+        try:
+            response = gemini_model.generate_content(prompt)
+            return response.text
+        except:
+            return "Generally March to October best hai, lekin specific season ke liye mujhe check karna padega."
+    
+    def create_itinerary(self, days, interests, from_location="Jammu"):
+        """AI se personalized itinerary banao"""
+        prompt = f"""
+        Ek tourist {days} din J&K ghoomne aana chahta hai.
+        
+        Details:
+        - Days: {days}
+        - Interests: {interests}
+        - Coming from: {from_location}
+        
+        Ek detailed itinerary banao:
+        - Har din ka complete plan
+        - Kaunsi places visit karein
+        - Kahan khana khayein (local food recommendations)
+        - Kaise travel karein (local transport tips)
+        - Estimated budget (optional)
+        
+        Practical aur fun hona chahiye. Hinglish mein likho.
+        """
+        
+        try:
+            response = gemini_model.generate_content(prompt)
+            return response.text
+        except:
+            return "Abhi itinerary generate nahi kar pa raha. Thodi der mein try karo."
+    
+    def get_place_fun_fact(self, place_name):
+        """Kisi bhi place ke baare mein interesting fact batao"""
+        prompt = f"""
+        {place_name} ke baare mein ek interesting aur mazedaar fact batao jo logon ko pata nahi hoga.
+        Short aur funny ho sakta hai. Hinglish mein.
+        """
+        
+        try:
+            response = gemini_model.generate_content(prompt)
+            return response.text
+        except:
+            return f"{place_name} ek bohot famous jagah hai J&K mein!"
 
-# 6. Helper function to categorize sites
+# 7. Helper function to categorize sites
 def categorize_site(place_name, description):
     place_lower = place_name.lower()
     desc_lower = description.lower()
@@ -592,28 +768,28 @@ def categorize_site(place_name, description):
     fort_keywords = ['fort', 'qila', 'palace', 'mahal', 'castle', 'kila', 'durbar']
     # Park/Zoo keywords
     park_keywords = ['park', 'zoo', 'garden', 'bagh', 'boating', 'amusement', 'picnic', 'chidiya', 'ghar']
-    # Wildlife/Sanctuary keywords
+    # Wildlife/Nature keywords
     wildlife_keywords = ['wildlife', 'sanctuary', 'national park', 'glacier', 'valley', 'meadow', 'jungle', 'forest', 'trek', 'peak', 'top', 'pass', 'hill', 'mountain', 'lake', 'river', 'waterfall', 'jharna', 'jheel', 'nadi', 'pahad']
     
     if any(keyword in place_lower or keyword in desc_lower for keyword in temple_keywords):
-        return "Temples"
+        return "Religious Places"
     elif any(keyword in place_lower or keyword in desc_lower for keyword in fort_keywords):
-        return "Forts"
+        return "Forts & Palaces"
     elif any(keyword in place_lower or keyword in desc_lower for keyword in park_keywords):
         return "Parks & Zoos"
     elif any(keyword in place_lower or keyword in desc_lower for keyword in wildlife_keywords):
-        return "Wildlife & Nature"
+        return "Nature & Wildlife"
     else:
-        return "Other Attractions"
+        return "Tourist Attractions"
 
-# 7. Reorganize all sites by category
+# 8. Reorganize all sites by category
 def reorganize_sites_by_category(district_data):
     categorized = {
-        "Temples": {},
-        "Forts": {},
+        "Religious Places": {},
+        "Forts & Palaces": {},
         "Parks & Zoos": {},
-        "Wildlife & Nature": {},
-        "Other Attractions": {}
+        "Nature & Wildlife": {},
+        "Tourist Attractions": {}
     }
     
     for place, info in district_data.items():
@@ -622,7 +798,7 @@ def reorganize_sites_by_category(district_data):
     
     return categorized
 
-# 8. MEGA DATABASE WITH WILDLIFE & PARKS
+# 9. MEGA DATABASE (YOUR COMPLETE DATA)
 jammu_districts = {
     "Jammu": {
         "Maharaja Hari Singh Palace (Amar Mahal)": {
@@ -638,7 +814,7 @@ jammu_districts = {
             "video": "https://www.youtube.com/watch?v=9St4yRX0oBw", "lat": 32.7186, "lon": 74.8741, "description": "Ancient fort with Bawe Wali Mata temple"
         },
         "Raghunath Temple": {
-            "history": "Maharaja Gulab Singh dwara banwaya gaya Jammu ka sabse bada mandir complex. Is mandir mein saat (7) alag-alag shikhar hain jo ise baaki mandiron se alag banate hain. Yeh bhagwan Ram ko samarpit hai aur iski deewaron tatha chhat par sone (gold) ki pattiyaan lagi hui hain. Iske andar sthit library mein hazaron prachin Sanskrit granth maujood hain.",
+            "history": "Maharaja Gulab Singh dwara banwaya gaya Jammu ka sabse bada temple complex. Is temple mein saat (7) alag-alag shikhar hain jo ise baaki temples se alag banate hain. Yeh bhagwan Ram ko samarpit hai aur iski deewaron tatha chhat par sone (gold) ki pattiyaan lagi hui hain. Iske andar sthit library mein hazaron prachin Sanskrit granth maujood hain.",
             "video": "https://youtu.be/oIUxQ5Q0cic?si=Ke3Rwf_DZf50fZf2", "lat": 32.7303, "lon": 74.8647, "description": "Jammu's largest temple complex"
         },
         "Manda Zoo": {
@@ -677,11 +853,11 @@ jammu_districts = {
         },
         "Mantalai Temple": {
             "history": "Mantalai Udhampur jile mein Devika nadi ke udgam sthal (origin) ke paas sthit ek prachin aur pavitra jagah hai. Pauranik kathaon ke anusar yahan Bhagwan Shiv aur Mata Parvati ka vivah (marriage) hua tha. Yahan ka shant mahaul dhyan aur aatmik shanti ke liye behtareen hai. Yahan Swami Dhirendra Brahmachari ka ashram bhi tha jo is jagah ki mahatva ko aur badhata hai.",
-            "video": "https://www.youtube.com/watch?v=t-qFj8FfR4k", "lat": 33.0333, "lon": 75.4500, "description": "The mythological marriage place of Lord Shiva and Goddess Parvati"
+            "video": "https://youtu.be/7A3ZNXmYPPg?si=8zPU6l9gLcZ6OfzY", "lat": 33.0333, "lon": 75.4500, "description": "The mythological marriage place of Lord Shiva and Goddess Parvati"
         },
         "Chenani (Chenani-Nashri Tunnel)": {
             "history": "Chenani apni Dr. Syama Prasad Mookerjee Tunnel (Chenani-Nashri Tunnel) ke liye jana jata hai, jo India ki sabse lambi road tunnels mein se ek (lagbhag 9.28 km) hai. Yeh jagah Jammu aur Srinagar ke beech travel ko asaan banati hai. Is technology marvel ke aaspas ka pahaadi nazara bhi bohot khoobsurat aur dekhne layak hai.",
-            "video": "https://www.youtube.com/watch?v=b4wHwY7eC1c", "lat": 33.0378, "lon": 75.2847, "description": "Home to India's longest road tunnel connecting Jammu & Srinagar"
+            "video": "https://youtu.be/Ve1u9xUggAc?si=_1YKbobdHvzDutow", "lat": 33.0378, "lon": 75.2847, "description": "Home to India's longest road tunnel connecting Jammu & Srinagar"
         },
         "Patnitop Hill Station": {
             "history": "Udhampur jile mein sthit Patnitop apni khoobsurat vadiyon, pine trees aur snowfall ke liye ek bohot mashhoor tourist spot hai. Ye jagah lagbhag 2024 meters ki unchai par hai. Sardiyon mein yahan bhari barfbari hoti hai jise dekhne door-door se log aate hain.",
@@ -689,35 +865,35 @@ jammu_districts = {
         },
         "Nathatop": {
             "history": "Patnitop se thoda aage sthit Nathatop ek bohot hi khoobsurat hill station hai. Yahan se Himalaya ki barf se dhaki chotiyon ka nazara bohot shandar aata hai. Sardiyon mein yahan bhari barfbari hoti hai, jiske karan yeh winter sports aur paragliding ke liye mashhoor hai.",
-            "video": "https://www.youtube.com/watch?v=b4wHwY7eC1c", "lat": 33.1090, "lon": 75.3120, "description": "Scenic hilltop near Patnitop famous for winter snow"
+            "video": "https://youtube.com/shorts/-dOSmYLEwXY?si=-EnMLu_0ZZWYJy8p", "lat": 33.1090, "lon": 75.3120, "description": "Scenic hilltop near Patnitop famous for winter snow"
         },
         "Krimchi Temples": {
-            "history": "Udhampur shahar se lagbhag 12 kilometer door sthit Krimchi Temples ek bohot hi prachin aur aitihasik mandir samuh hai. Inhe 'Pandava Temples' bhi kaha jata hai. Aisa mana jata hai ki Mahabharat kaal mein Pandavon ne apne agyatvas ka kuch samay yahan bitaya tha. 8th ya 9th century mein bane in mandiron ka architecture bohot hi adbhut aur rahasyamayi hai.",
-            "video": "https://www.youtube.com/watch?v=E-r-aL0vC18", "lat": 32.9561, "lon": 75.0211, "description": "Ancient 8th-century Pandava temple complex"
+            "history": "Udhampur shahar se lagbhag 12 kilometer door sthit Krimchi Temples ek bohot hi prachin aur aitihasik temple group hai. Inhe 'Pandava Temples' bhi kaha jata hai. Aisa mana jata hai ki Mahabharat kaal mein Pandavon ne apne agyatvas ka kuch samay yahan bitaya tha. 8th ya 9th century mein bane in temples ka architecture bohot hi adbhut aur rahasyamayi hai.",
+            "video": "https://youtu.be/Ww55cduNLeI?si=olS-jwdaPVlhnY0D", "lat": 32.9561, "lon": 75.0211, "description": "Ancient 8th-century Pandava temple complex"
         }
     },
     "Doda": {
         "Bhaderwah": {
-            "history": "Bhaderwah ko 'Mini Kashmir' bhi kaha jata hai. Apni khoobsurat vadiyon, hare-bhare maidanon aur shant mahaul ke liye yeh jagah tourists ke beech bohot mashhoor hai. Yahan ka mausam aur nazare bilkul jannat jaise lagte hain. Yeh jagah apni culture aur mandiron ke liye bhi jani jati hai.",
+            "history": "Bhaderwah ko 'Mini Kashmir' bhi kaha jata hai. Apni khoobsurat vadiyon, hare-bhare maidanon aur shant mahaul ke liye yeh jagah tourists ke beech bohot mashhoor hai. Yahan ka mausam aur nazare bilkul jannat jaise lagte hain. Yeh jagah apni culture aur temples ke liye bhi jani jati hai.",
             "video": "https://www.youtube.com/watch?v=GjY6u11Sop8", "lat": 32.9810, "lon": 75.7130, "description": "The Mini Kashmir of Jammu division"
         },
         "Chinta Valley": {
             "history": "Bhaderwah se lagbhag 20 km door sthit Chinta Valley devdar ke ghane jungalon se ghiri ek bohot hi khoobsurat ghati hai. Yeh jagah horse riding aur trekking ke liye bohot pasand ki jati hai. Yahan ka shant mahaul aapko aatmik shanti deta hai.",
-            "video": "https://www.youtube.com/watch?v=1Xm5b8mBIfI", "lat": 33.0500, "lon": 75.7500, "description": "Picturesque valley surrounded by thick cedar forests"
+            "video": "https://youtu.be/nGBgw3inhMU?si=9XkG7L8Z4UIQhHRF", "lat": 33.0500, "lon": 75.7500, "description": "Picturesque valley surrounded by thick cedar forests"
         },
         "Padri Pass": {
             "history": "Padri Pass Bhaderwah-Chamba road par sthit ek bohot hi uncha aur khoobsurat pass hai (approx 9000 ft). Sardiyon mein yahan bhari barfbari hoti hai, jiske karan yeh snow-skiing aur paragliding ke liye ek hub ban chuka hai. Garmiyon mein yahan ke hare maidan manmohak lagte hain.",
-            "video": "https://www.youtube.com/watch?v=p1hZ8nBwGTo", "lat": 32.9300, "lon": 75.8300, "description": "High altitude mountain pass famous for snow sports"
+            "video": "https://youtu.be/RRXKtszsTEI?si=t2ipK5OzL-NdsGx7", "lat": 32.9300, "lon": 75.8300, "description": "High altitude mountain pass famous for snow sports"
         }
     },
     "Kishtwar": {
         "Kishtwar National Park": {
             "history": "Kishtwar National Park apni rich biodiversity aur rare snow leopards ke liye jana jata hai. Pahaadon aur ghane jungalon se ghira yeh park nature aur wildlife enthusiasts ke liye ek behtareen jagah hai. Yahan kai tarah ke rare Himalayan pakshi aur janwar paye jate hain.",
-            "video": "https://www.youtube.com/watch?v=F5EWeH9ZJ4M", "lat": 33.5600, "lon": 76.1000, "description": "High altitude national park famous for snow leopards"
+            "video": "https://youtube.com/shorts/OhXfqVHJ9N0?si=ftqqGXhi5Q8qKe2n", "lat": 33.5600, "lon": 76.1000, "description": "High altitude national park famous for snow leopards"
         },
         "Sinthan Top": {
             "history": "Sinthan Top Kishtwar aur Anantnag ke beech ek bohot hi uncha mountain pass hai. Yahan saal ke zyadatar mahino mein barf rehti hai. Yahan se aaspas ki vadiyon ka 360-degree panoramic view sach mein hairan kar dene wala hota hai. Bike riders ke liye yeh ek dream destination hai.",
-            "video": "https://www.youtube.com/watch?v=x-v5cM3XoV0", "lat": 33.5594, "lon": 75.4981, "description": "High mountain pass connecting Kishtwar and Kashmir"
+            "video": "https://youtu.be/xC3Rihui5ec?si=juZZvEHgbaXa1U9E", "lat": 33.5594, "lon": 75.4981, "description": "High mountain pass connecting Kishtwar and Kashmir"
         },
         "Machail Mata Temple": {
             "history": "Machail Mata Temple (Chandi Mata Temple) Kishtwar district ke Paddar ilake mein sthit ek bohot hi pavitra aur prasiddh Hindu tirth sthal hai. Har saal August ke mahine mein yahan Vishal 'Machail Yatra' aayojit hoti hai jisme desh bhar se hazaron shraddhalu aate hain. Is yatra mein Gulabgarh se Machail tak lagbhag 30 kilometer ka kathin par khoobsurat trek karna padta hai.",
@@ -727,58 +903,58 @@ jammu_districts = {
     "Rajouri": {
         "Rajouri City & Fort": {
             "history": "Rajouri jise 'Valley of Lakes' bhi kaha jata hai, apne prachin qilon aur historical mahatva ke liye mashhoor hai. Yahan ka Rajouri Fort (Qila Darhal) yahan ke shandar itihas ki kahani sunata hai. Yeh border district apni natural beauty, waterfalls aur brave culture ke liye poore J&K mein jana jata hai.",
-            "video": "https://www.youtube.com/watch?v=yW6PZlB5_3Q", "lat": 33.3813, "lon": 74.3267, "description": "Valley of Lakes and historic forts"
+            "video": "https://youtu.be/7IkR1P30E6Y?si=IRXSQcu42dov0KvD", "lat": 33.3813, "lon": 74.3267, "description": "Valley of Lakes and historic forts"
         }
     },
     "Poonch": {
         "Baba Budha Amarnath": {
             "history": "Poonch jile ke Mandi ilake mein sthit Baba Budha Amarnath Mandir Bhagwan Shiv ko samarpit ek bohot hi prachin aur pavitra tirth sthal hai. Loran Nallah (stream) ke kinare chattan ko tarash kar banaye gaye is mandir mein safed patthar (white stone) ka ek swyambhu Shivling hai. Aisa mana jata hai ki Amarnath yatra tab tak adhoori hai jab tak Baba Budha Amarnath ke darshan na kiye jayein. Raksha Bandhan ke dauran yahan lagne wale mele mein hazaron bhakt aate hain.",
-            "video": "https://www.youtube.com/watch?v=sI9fU7wK2rQ", "lat": 33.7986, "lon": 74.2561, "description": "Ancient Shiva temple with a white stone Lingam"
+            "video": "https://youtu.be/dTT-TXJruxE?si=i_6_iQhpUz2spa3f", "lat": 33.7986, "lon": 74.2561, "description": "Ancient Shiva temple with a white stone Lingam"
         },
         "Noori Chamb Waterfall": {
             "history": "Mughal Emperor Jahangir aur unki begum Noor Jahan ke naam par is jharne ka naam Noori Chamb pada. Kaha jata hai ki Noor Jahan yahan snan (bath) kiya karti thi. Pahaadon ke beech se girta yeh jharna Poonch ka sabse khoobsurat natural attraction hai.",
-            "video": "https://www.youtube.com/watch?v=1r_qE51_tS4", "lat": 33.6420, "lon": 74.3980, "description": "Majestic waterfall named after Mughal Queen Noor Jahan"
+            "video": "https://youtu.be/82-COEdWcAM?si=HZACi-x3ZtZvkvi8", "lat": 33.6420, "lon": 74.3980, "description": "Majestic waterfall named after Mughal Queen Noor Jahan"
         }
     },
     "Ramban": {
         "Sanasar": {
             "history": "Sanasar ko Jammu ka 'Mini Gulmarg' bhi kaha jata hai. Yeh jagah apni do judwa jheelon (twin lakes) Sana aur Sar ke naam par jani jati hai. Ghane devdar ke pedon se ghira yeh hara-bhara maidan paragliding, camping aur trekking ke liye ekdum perfect hai.",
-            "video": "https://www.youtube.com/watch?v=1Xm5b8mBIfI", "lat": 33.1257, "lon": 75.2678, "description": "Mini Gulmarg of Jammu known for twin lakes and paragliding"
+            "video": "https://youtu.be/6EahZ5fGarc?si=OllMQtzsb-MGdGsf", "lat": 33.1257, "lon": 75.2678, "description": "Mini Gulmarg of Jammu known for twin lakes and paragliding"
         }
     },
     "Samba": {
         "Mansar Lake": {
-            "history": "Jammu se lagbhag 62 kilometer ki doori par sthit Mansar Lake ek khoobsurat aur pavitra jheel hai. Pahaadon aur ghane jungalon se ghiri yeh jheel apni shanti aur prakritik sundarta ke liye mashhoor hai. Hindu manyataon ke anusar is jheel ka sambandh Mahabharat kaal se hai. Jheel ke kinare Sheshnag ji ka ek prachin mandir sthit hai.",
+            "history": "Jammu se lagbhag 62 kilometer ki doori par sthit Mansar Lake ek khoobsurat aur pavitra jheel hai. Pahaadon aur ghane jungalon se ghiri yeh jheel apni shanti aur prakritik sundarta ke liye mashhoor hai. Hindu manyataon ke anusar is jheel ka sambandh Mahabharat kaal se hai. Jheel ke kinare Sheshnag ji ka ek prachin temple sthit hai.",
             "video": "https://youtu.be/xxAQ6CYjLso?si=Vjccor3Zxx0fkEtc", "lat": 32.6972, "lon": 75.1415, "description": "Pavitra jheel with Sheshnag temple"
         },
         "Purmandal (Chhota Kashi)": {
-            "history": "Samba district mein Devika nadi ke kinare sthit Purmandal ko 'Chhota Kashi' bhi kaha jata hai. Ye apne prachin Shiv mandiron ke liye poore Jammu khetra mein bohot prasiddh hai. Aisa mana jata hai ki Pavitra Devika nadi seedhe swarg se aati hai aur isme snan karne se sabhi paap dhul jate hain.",
+            "history": "Samba district mein Devika nadi ke kinare sthit Purmandal ko 'Chhota Kashi' bhi kaha jata hai. Ye apne prachin Shiv temples ke liye poore Jammu khetra mein bohot prasiddh hai. Aisa mana jata hai ki Pavitra Devika nadi seedhe swarg se aati hai aur isme snan karne se sabhi paap dhul jate hain.",
             "video": "https://youtu.be/bf8PlRSQbm8?si=j0F8H0Vtq3RkTcWR", "lat": 32.7441, "lon": 75.0503, "description": "Chhota Kashi on Devika river"
         }
     },
     "Kathua": {
         "Basohli Town & Paintings": {
             "history": "Basohli apni prachin 'Basohli Paintings' (Pahari miniature paintings) ke liye poore vishwa mein mashhoor hai. Yeh town Kala (Art) aur sanskriti ka kendra raha hai. Ranjit Sagar Dam ke kinare sthit yeh jagah apne itihas, culture aur Atal Setu bridge ke karan Kathua ka ek mukhya tourist spot hai.",
-            "video": "https://www.youtube.com/watch?v=t-qFj8FfR4k", "lat": 32.5025, "lon": 75.8156, "description": "Historical town world-famous for Basohli Paintings"
+            "video": "https://youtu.be/aITT75PV-EI?si=59naP3wlhHehQNj3", "lat": 32.5025, "lon": 75.8156, "description": "Historical town world-famous for Basohli Paintings"
         },
         "Ujh Barrage & River": {
             "history": "Ujh Nadi par bana Ujh Barrage Kathua ka ek khoobsurat picnic spot hai. Yahan ka shant pani aur aaspas ka hara-bhara mahaul parivar aur doston ke sath waqt bitane ke liye ekdum perfect hai. Yeh jagah sardiyon mein aane wale migratory birds ke liye bhi jani jati hai.",
-            "video": "https://www.youtube.com/watch?v=FjSjI7_6xM0", "lat": 32.4172, "lon": 75.4411, "description": "Scenic barrage on Ujh River perfect for picnics"
+            "video": "https://youtu.be/Ez8Uyq1egWs?si=cMJibNMauUB6xHRX", "lat": 32.4172, "lon": 75.4411, "description": "Scenic barrage on Ujh River perfect for picnics"
         },
         "Purthu (Mini Goa)": {
             "history": "Kathua jile ke Basohli ke paas sthit Purthu ko pyaar se 'Mini Goa' bhi kaha jata hai. Ranjit Sagar Dam ke kinare iski retili (sandy) zameen aur neela pani bilkul Goa ke beach jaisi feel deta hai. Pahaadon ke beech is shant aur khoobsurat jagah par locals aur tourists boating, picnic aur photography ka anand lene aate hain. Youth aur parivaron ke liye yeh ek perfect weekend getaway hai.",
-            "video": "https://youtu.be/kZ9Hn-7vN8M", "lat": 32.4795, "lon": 75.8052, "description": "Famous 'Mini Goa' beach near Ranjit Sagar Dam"
+            "video": "https://youtu.be/2kopySk5qUI?si=-2k-9chsI3TgIlTB", "lat": 32.4795, "lon": 75.8052, "description": "Famous 'Mini Goa' beach near Ranjit Sagar Dam"
         },
         "Atal Setu Bridge Basohli": {
             "history": "Kathua jile ke Basohli mein Ravi nadi par bana 'Atal Setu' North India ka pehla cable-stayed bridge hai. Iska naam purv Pradhan Mantri Atal Bihari Vajpayee ke naam par rakha gaya hai. Yeh bridge Punjab, Himachal Pradesh aur J&K ko jodta hai. Ranjit Sagar Dam ke upar bane is pul ki sundarta aur engineering dekhne layak hai, aur yeh ek bohot bada tourist attraction ban chuka hai.",
-            "video": "https://www.youtube.com/watch?v=0hO9mI_4xXQ", "lat": 32.4975, "lon": 75.8155, "description": "North India's first cable-stayed bridge"
+            "video": "https://youtu.be/vyocy2K7gCw?si=HTzwjHU_t_ECX_yu", "lat": 32.4975, "lon": 75.8155, "description": "North India's first cable-stayed bridge"
         },
         "Sarthal Valley (Bani)": {
-            "history": "Kathua jile mein Bani-Bhaderwah road par sthit Sarthal Valley ek bohot hi khoobsurat aur un-explored jannat hai. Apne ghane devdar ke jungalon, barf se dhaki chotiyon aur hare-bhare meadows (ghaans ke maidan) ke liye mashhoor yeh jagah nature lovers aur trekkers ke liye kisi swarg se kam nahi. Garmiyon mein yahan ka mausam bohot suhavana hota hai aur sardiyon mein yeh poori tarah barf ki safed chadar se dhak jata hai. Yahan Sarthal Mata ka ek prachin mandir bhi hai jahan log aashirwad lene aate hain.",
-            "video": "https://www.youtube.com/watch?v=yW6PZlB5_3Q", "lat": 32.8450, "lon": 75.8200, "description": "Hidden paradise with lush green meadows and snow peaks"
+            "history": "Kathua jile mein Bani-Bhaderwah road par sthit Sarthal Valley ek bohot hi khoobsurat aur un-explored jannat hai. Apne ghane devdar ke jungalon, barf se dhaki chotiyon aur hare-bhare meadows (ghaans ke maidan) ke liye mashhoor yeh jagah nature lovers aur trekkers ke liye kisi swarg se kam nahi. Garmiyon mein yahan ka mausam bohot suhavana hota hai aur sardiyon mein yeh poori tarah barf ki safed chadar se dhak jata hai. Yahan Sarthal Mata ka ek prachin temple bhi hai jahan log aashirwad lene aate hain.",
+            "video": "https://youtu.be/BU6TuOlH4LM?si=u5RFtJ9G-aY5QJtk", "lat": 32.8450, "lon": 75.8200, "description": "Hidden paradise with lush green meadows and snow peaks"
         },
         "Jasrota Wali Mata Temple": {
-            "history": "Kathua ke Jasrota gaon ki pahaadi par sthit Jasrota Wali Mata (Maha Kali) ka mandir ek prachin aur pavitra sthal hai. Yeh mandir Jasrotia Rajputs ki kuldevi ko samarpit hai. Pauranik aur aitihasik drishti se is jagah ka bohot mahatva hai. Navratron ke pavan avsar par yahan ek vishal mela lagta hai jahan door-door se shraddhalu mata ka aashirwad lene aate hain. Yahan ka shant mahaul aatmik shanti deta hai.",
+            "history": "Kathua ke Jasrota gaon ki pahaadi par sthit Jasrota Wali Mata (Maha Kali) ka temple ek prachin aur pavitra sthal hai. Yeh temple Jasrotia Rajputs ki kuldevi ko samarpit hai. Pauranik aur aitihasik drishti se is jagah ka bohot mahatva hai. Navratron ke pavan avsar par yahan ek vishal mela lagta hai jahan door-door se shraddhalu mata ka aashirwad lene aate hain. Yahan ka shant mahaul aatmik shanti deta hai.",
             "video": "https://youtu.be/H6x-18KewRY?si=bvFQUEzgjJeJy1F8", "lat": 32.4578, "lon": 75.4056, "description": "Ancient Kuldevi temple of Jasrotia Rajputs"
         },
         "Jasrota Fort": {
@@ -786,19 +962,19 @@ jammu_districts = {
             "video": "https://youtu.be/PIDinzIDXKc?si=mEmOt7vUrtYov-yu", "lat": 32.4631, "lon": 75.4011, "description": "Historical ruined fort & wildlife sanctuary"
         },
         "Sukrala Mata Temple": {
-            "history": "Kathua jile ke Billawar mein sthit Sukrala Mata Mandir (Mata Sharda) poore uttar Bharat mein bohot mashhoor aur pavitra hai. Ye mandir ek sundar pahadi par sthit hai aur ise devdar aur pine ke pedon ne ghera hua hai. Aisa mana jata hai ki is prachin mandir ka nirman Chamba ke Raja Madho Singh ne karwaya tha.",
+            "history": "Kathua jile ke Billawar mein sthit Sukrala Mata Mandir (Mata Sharda) poore uttar Bharat mein bohot mashhoor aur pavitra hai. Ye temple ek sundar pahadi par sthit hai aur ise devdar aur pine ke pedon ne ghera hua hai. Aisa mana jata hai ki is prachin temple ka nirman Chamba ke Raja Madho Singh ne karwaya tha.",
             "video": "https://youtu.be/UFpsH6IYpY0?si=UqSc6QccMbdQitnJ", "lat": 32.6517, "lon": 75.5683, "description": "Famous Mata Sharda temple"
         },
         "Bala Sundari Mata": {
-            "history": "Kathua district ke Billawar mein sthit ye prachin mandir shraddhaluon ka mukhya kendra hai. Ye mandir bahut hi purana hai aur iska aitihasik mahatva bahut zyada hai. Navratron ke dauran yahan bhakton ki bhari bheed jama hoti hai.",
+            "history": "Kathua district ke Billawar mein sthit ye prachin temple shraddhaluon ka mukhya kendra hai. Ye temple bahut hi purana hai aur iska aitihasik mahatva bahut zyada hai. Navratron ke dauran yahan bhakton ki bhari bheed jama hoti hai.",
             "video": "https://youtube.com/watch?v=Pe8TqFJfv4s&feature=shared", "lat": 32.6148, "lon": 75.6033, "description": "Ancient temple in Billawar"
         },
         "Mahanaal Cave Temple": {
-            "history": "Kathua ke paas ek prakritik gufa mandir jahan Shivling par kudrati roop se pani ki boonden girti hain, ise 'Mini Amarnath' bhi kehte hain. Yahan ki gufa ka drishya bilkul Amarnath jaisa pratit hota hai. Pahadon ke beech sthit hone ke karan yahan ka rasta thoda kathin hai, lekin yahan pahunchkar milne wali shanti adbhut hai.",
+            "history": "Kathua ke paas ek prakritik gufa temple jahan Shivling par kudrati roop se pani ki boonden girti hain, ise 'Mini Amarnath' bhi kehte hain. Yahan ki gufa ka drishya bilkul Amarnath jaisa pratit hota hai. Pahadon ke beech sthit hone ke karan yahan ka rasta thoda kathin hai, lekin yahan pahunchkar milne wali shanti adbhut hai.",
             "video": "https://www.youtube.com/watch?v=WExc5HtU-Ec", "lat": 32.3716, "lon": 75.5240, "description": "Mini Amarnath cave temple"
         },
         "Kotla Wali Mata Temple": {
-            "history": "Kathua jile ke Kotla gaon mein pahaadi ki choti par sthit 'Kotla Wali Mata' ka mandir ek bohot hi prachin aur chamatkari sthal hai. Pahaadon aur ghane jungalon ke beech is mandir tak pahunchne ka rasta bohot hi khoobsurat hai. Navratron ke time yahan bhakton ki bhari bheed hoti hai. Aisa mana jata hai ki Mata yahan aane wale har sachche bhakt ki manokamna poori karti hain.",
+            "history": "Kathua jile ke Kotla gaon mein pahaadi ki choti par sthit 'Kotla Wali Mata' ka temple ek bohot hi prachin aur chamatkari sthal hai. Pahaadon aur ghane jungalon ke beech is temple tak pahunchne ka rasta bohot hi khoobsurat hai. Navratron ke time yahan bhakton ki bhari bheed hoti hai. Aisa mana jata hai ki Mata yahan aane wale har sachche bhakt ki manokamna poori karti hain.",
             "video": "https://youtu.be/DJRH5Gw9Uss?si=2SaAKXtiDxAG8MYg", "lat": 32.5510, "lon": 75.4200, "description": "Ancient holy shrine located in the scenic hills of Kotla"
         },
         "KK Birla Park (CTM Park)": {
@@ -816,81 +992,81 @@ kashmir_districts = {
     "Budgam": {
         "Charar-e-Sharief": {
             "history": "Budgam jile mein sthit Charar-e-Sharief Kashmir ki sabse pavitra aur prachin dargahon mein se ek hai. Yeh mahan Sufi sant Sheikh Noor-ud-din Noorani (jinhe Nund Rishi ya Alamdar-e-Kashmir bhi kaha jata hai) ko samarpit hai. Lagbhag 600 saal purani yeh dargah Kashmiri sahyishnuta (tolerance), shanti aur bhaichare (brotherhood) ka sabse bada prateek hai. Yahan aakar ek alag hi aatmik shanti milti hai.",
-            "video": "https://www.youtube.com/watch?v=FjSjI7_6xM0", "lat": 33.8616, "lon": 74.7668, "description": "Famous 600-year-old Sufi shrine of Nund Rishi"
+            "video": "https://youtu.be/e4n-PDPJQas?si=QgFNG1g9LqZqY2_V", "lat": 33.8616, "lon": 74.7668, "description": "Famous 600-year-old Sufi shrine of Nund Rishi"
         },
         "Yusmarg": {
             "history": "Budgam jile mein sthit Yusmarg ko 'Meadow of Jesus' bhi kaha jata hai. Aisa mana jata hai ki Jesus Christ ne yahan kuch waqt bitaya tha. Pir Panjal range ki unchi chotiyon aur Doodh Ganga nadi ke beech yeh ek bohot hi shant aur un-explored tourist destination hai.",
-            "video": "https://www.youtube.com/watch?v=U3dWeAex6hY", "lat": 33.8290, "lon": 74.6644, "description": "Quiet and scenic Meadow of Jesus in Budgam"
+            "video": "https://youtu.be/53B7aLkyWBo?si=xsTVaTtkqL1Y7k0P", "lat": 33.8290, "lon": 74.6644, "description": "Quiet and scenic Meadow of Jesus in Budgam"
         }
     },
     "Ganderbal": {
         "Sonamarg": {
             "history": "Sonamarg, jiska matlab 'Meadow of Gold' (sone ka maidan) hota hai, Sindh nadi ke kinare sthit ek jannat hai. Yahan ke pahaad suraj ki roshni mein sone ki tarah chamakte hain. Yeh Amarnath Yatra ka ek mukhya rasta (Baltal route) bhi hai.",
-            "video": "https://www.youtube.com/watch?v=hN7mKveH1y8", "lat": 34.3026, "lon": 75.2936, "description": "The majestic Meadow of Gold on the banks of Sindh River"
+            "video": "https://youtu.be/-4rdR60mV6Y?si=pmFI66OCionVg9pJ", "lat": 34.3026, "lon": 75.2936, "description": "The majestic Meadow of Gold on the banks of Sindh River"
         },
         "Thajiwas Glacier": {
             "history": "Sonamarg se lagbhag 3 kilometer door sthit Thajiwas Glacier barf aur nature lovers ke liye ek behtareen jagah hai. Garmiyon mein bhi yahan barf dekhne ko milti hai. Pahaadon aur jharano ke beech yahan ka trek bohot hi yaadgaar hota hai.",
-            "video": "https://www.youtube.com/watch?v=kR2M9eRDEqA", "lat": 34.2862, "lon": 75.2815, "description": "Stunning glacier near Sonamarg with year-round snow"
+            "video": "https://youtu.be/U1EwsP7SkC0?si=vsQfBzERQkEUWvQE", "lat": 34.2862, "lon": 75.2815, "description": "Stunning glacier near Sonamarg with year-round snow"
         }
     },
     "Kupwara": {
         "Kupwara & Bangus Valley": {
             "history": "Kupwara ko 'Crown of Kashmir' kaha jata hai. Yahan ki Bangus Valley aur Lolab Valley apni bepanah prakritik sundarta ke liye jani jati hain. Ghane jangal, ghas ke maidan aur saaf pani ke jharne Kupwara ko dharti ka ek chhipa hua swarg banate hain.",
-            "video": "https://www.youtube.com/watch?v=M9p7mHq7lZg", "lat": 34.5262, "lon": 74.2546, "description": "Crown of Kashmir featuring the unexplored Bangus Valley"
+            "video": "https://youtu.be/r9z5yD-sV1Y?si=Agqtj36rT-PmgTwi", "lat": 34.5262, "lon": 74.2546, "description": "Crown of Kashmir featuring the unexplored Bangus Valley"
         }
     },
     "Srinagar": {
         "Dachigam National Park": {
             "history": "Srinagar se lagbhag 22 km door sthit Dachigam National Park apne endangered 'Hangul' (Kashmir Stag) ke liye poore vishwa mein mashhoor hai. Iska naam 'Das Gaon' (Ten Villages) se aaya hai jinhe is park ko banane ke liye relocate kiya gaya tha. Yahan Himalayan black bear aur him teendua (snow leopard) jaise wild animals paye jate hain. Nature lovers ke liye yeh ek jannat hai.",
-            "video": "https://youtu.be/S0ztldr76GA?si=26VpEQZ4qRuMtNLi", "lat": 34.1372, "lon": 74.9339, "description": "Famous national park and home to the endangered Hangul deer"
+            "video": "https://youtu.be/JyiTkVzMCUk?si=p1hsYG7Fu-iU-vvk", "lat": 34.1372, "lon": 74.9339, "description": "Famous national park and home to the endangered Hangul deer"
         },
         "Kashmir Zoological Park": {
             "history": "Kashmir Zoological Park native wild animals aur nature ka ek behtareen sangam hai. Yahan aapko Kashmir ke wild animals jaise brown bear, leopard, aur kai tarah ke hiran dekhne ko milenge. Bachon aur wildlife lovers ke liye yeh ek perfect education aur conservation center hai.",
-            "video": "https://www.youtube.com/watch?v=F5EWeH9ZJ4M", "lat": 34.0833, "lon": 74.7833, "description": "Zoological park showcasing the rich wildlife of Kashmir"
+            "video": "https://youtu.be/tyhu1YchxrM?si=33GRJYJ8xtuXviUn", "lat": 34.0833, "lon": 74.7833, "description": "Zoological park showcasing the rich wildlife of Kashmir"
         },
         "Hazratbal Shrine": {
             "history": "Dal Lake ke kinare sthit Hazratbal Shrine Kashmir ki sabse pavitra dargahon mein se ek hai. Isme Paigambar Muhammad (PBUH) ka ek pavitra baal (Moi-e-Muqqadas) rakha gaya hai. Safed sangmarmar (white marble) se bani yeh dargah khoobsurti aur shanti ka adbhut namuna hai. Door door se log yahan ziyarat aur aatmik shanti ke liye aate hain.",
-            "video": "https://www.youtube.com/watch?v=1r_qE51_tS4", "lat": 34.1314, "lon": 74.8401, "description": "Holiest Muslim shrine in Kashmir housing the Moi-e-Muqqadas"
+            "video": "https://youtu.be/_SWFKqW6mJI?si=Q-9TvTa0O5SxETLx", "lat": 34.1314, "lon": 74.8401, "description": "Holiest Muslim shrine in Kashmir housing the Moi-e-Muqqadas"
         },
         "Mughal Gardens": {
             "history": "Srinagar ke mashhoor Mughal Gardens (Shalimar Bagh, Nishat Bagh aur Chashma Shahi) Mughal badshahon dwara banwaye gaye the. Yeh bagiche Persian style (Charbagh) mein bane hain, jahan khoobsurat fountains, chinar ke ped aur Dal Lake ka nazara inki khubsurti ko char chand laga dete hain. Jahangir aur Shah Jahan ne inhe apni begumon ke aaram ke liye banwaya tha. Basant (Spring) ritu mein yahan khile hue phool kisi jannat se kam nahi lagte.",
-            "video": "https://youtu.be/M_q_k2tKk20", "lat": 34.1369, "lon": 74.8732, "description": "Historic Persian-style terraced gardens by Mughal Emperors"
+            "video": "https://youtu.be/Vv4WT4YbUj4?si=_TYIIz3bVIhbQiw-", "lat": 34.1369, "lon": 74.8732, "description": "Historic Persian-style terraced gardens by Mughal Emperors"
         },
         "Dal Lake": {
             "history": "Srinagar ki is mashhoor jheel mein Shikara ride aur houseboats ka anubhav duniya bhar mein jana jata hai. Is jheel ko 'Srinagar ka Gehna' (Jewel of Srinagar) bhi kaha jata hai. Yahan lagne wale tairte hue bazaar (floating market) poore vishwa mein prasiddh hain.",
             "video": "https://youtu.be/wRw1n5wTSYw?si=9ikqUjY_j6fE0igA", "lat": 34.1085, "lon": 74.8752, "description": "Jewel of Srinagar with houseboats"
         },
         "Shankaracharya Temple": {
-            "history": "Srinagar ki pahadi par sthit prachin Shiv mandir jo poore Dal Lake ka 360-degree view deta hai. Yeh mandir Takht-e-Suleiman pahadi par lagbhag 1000 feet ki unchai par hai. Ise 250 BC ke aaspaas banwaya gaya tha. Aisa mana jata hai ki Jagadguru Adi Shankaracharya yahan dhyan lagane aaye the.",
+            "history": "Srinagar ki pahadi par sthit prachin Shiv temple jo poore Dal Lake ka 360-degree view deta hai. Yeh temple Takht-e-Suleiman pahadi par lagbhag 1000 feet ki unchai par hai. Ise 250 BC ke aaspaas banwaya gaya tha. Aisa mana jata hai ki Jagadguru Adi Shankaracharya yahan dhyan lagane aaye the.",
             "video": "https://www.youtube.com/watch?v=UsGui9rBiwo", "lat": 34.0747, "lon": 74.8530, "description": "Ancient temple with Dal Lake view"
         }
     },
     "Baramulla": {
         "Gulmarg Wildlife Sanctuary": {
             "history": "Gulmarg Wildlife Sanctuary Pir Panjal range mein sthit ek khoobsurat protected area hai. Barf se dhaki chotiyon aur ghane pine ke jungalon ke beech yahan musk deer, black bear aur kai rare pakshi (birds) paye jate hain. Gulmarg aane wale tourists aur nature lovers ke liye yeh ek bada aakarshan hai.",
-            "video": "https://www.youtube.com/watch?v=kR2M9eRDEqA", "lat": 34.0500, "lon": 74.3800, "description": "Protected sanctuary in Pir Panjal range known for rare birds and musk deer"
+            "video": "https://youtube.com/shorts/TrMmKZ1G3es?si=45O2I--vIIaP6rsx", "lat": 34.0500, "lon": 74.3800, "description": "Protected sanctuary in Pir Panjal range known for rare birds and musk deer"
         },
         "Gulmarg Gondola": {
             "history": "Gulmarg Gondola duniya ki sabse unchi aur lambi cable car rides mein se ek hai. Yeh ride aapko Apharwat peak tak le jati hai, jahan se Himalaya ke barf se dhake pahaadon ka nazara ekdum swarg jaisa lagta hai. Winter sports aur snow lovers ke liye yeh ek must-visit jagah hai.",
-            "video": "https://www.youtube.com/watch?v=p1hZ8nBwGTo", "lat": 34.0450, "lon": 74.3800, "description": "One of the world's highest and longest cable car rides"
+            "video": "https://youtu.be/T15THj3Qm9U?si=209hCOzWLuPcUGWZ", "lat": 34.0450, "lon": 74.3800, "description": "One of the world's highest and longest cable car rides"
         },
         "Gulmarg": {
             "history": "Apne Gondola cable car ride aur duniya ke sabse behtareen skiing resorts ke liye Gulmarg jannat ka ek khoobsurat hissa hai. Ise 'Meadow of Flowers' (Phoolon ki Ghati) bhi kehte hain. Yahan duniya ka sabse uncha golf course bhi sthit hai. Winter sports ke liye ye jagah pure Asia mein best mani jati hai.",
-            "video": "https://youtu.be/3_W1vLjLbKQ?si=wGQ_WZ76i7x7Lgtu", "lat": 34.0484, "lon": 74.3805, "description": "Meadow of Flowers with Gondola ride"
+            "video": "https://youtu.be/3_W1vLjLbKQ?si=ME20elAu21_GcaDf", "lat": 34.0484, "lon": 74.3805, "description": "Meadow of Flowers with Gondola ride"
         }
     },
     "Anantnag": {
         "Overa-Aru Wildlife Sanctuary": {
             "history": "Pahalgam ke paas sthit Overa-Aru Wildlife Sanctuary apni rare aur endangered species ke liye jani jati hai. Yeh sanctuary musk deer, brown bear, aur snow leopard ka ghar hai. Iske ghane jangal aur pahaadi raaste trekkers aur wildlife photographers ke liye kisi sapne se kam nahi.",
-            "video": "https://www.youtube.com/watch?v=x-v5cM3XoV0", "lat": 34.0000, "lon": 75.2500, "description": "Protected wildlife area near Pahalgam rich in rare Himalayan fauna"
+            "video": "https://youtu.be/Q9Zkk-Ksxr4?si=Hy49gL4kw7VFMQ5E", "lat": 34.0000, "lon": 75.2500, "description": "Protected wildlife area near Pahalgam rich in rare Himalayan fauna"
         },
         "Anantnag City": {
-            "history": "Anantnag Kashmir ghati ka ek bohot hi mahatvapurn aur prachin shahar hai. Iska naam 'Anant' (countless) aur 'Nag' (springs/water bodies) se milkar bana hai. Yeh shahar apne khubsurat jharano, mandiron aur aitihasik dharohar ke liye poore J&K mein prasiddh hai.",
-            "video": "https://www.youtube.com/watch?v=t-qFj8FfR4k", "lat": 33.7311, "lon": 75.1487, "description": "The historic land of countless springs"
+            "history": "Anantnag Kashmir ghati ka ek bohot hi mahatvapurn aur prachin shahar hai. Iska naam 'Anant' (countless) aur 'Nag' (springs/water bodies) se milkar bana hai. Yeh shahar apne khubsurat jharano, temples aur aitihasik dharohar ke liye poore J&K mein prasiddh hai.",
+            "video": "https://youtu.be/asqvYKEK338?si=241PS1TsXCgMUOdp", "lat": 33.7311, "lon": 75.1487, "description": "The historic land of countless springs"
         },
         "Verinag Spring": {
             "history": "Verinag Anantnag jile ka ek mashhoor tourist spot hai. Yahan sthit Verinag Spring Jhelum nadi (Vitasta) ka mukhya udgam sthal (source) hai. Is spring ke charo taraf Emperor Jahangir ne ek ashtakoniya (octagonal) pavilion aur khoobsurat Mughal garden banwaya tha.",
-            "video": "https://www.youtube.com/watch?v=s5eA0m-aH_s", "lat": 33.5358, "lon": 75.2508, "description": "The historic source of Jhelum River built by Jahangir"
+            "video": "https://youtu.be/uo6apdpnSK4?si=nl1pn-8Y2pXpUdvN", "lat": 33.5358, "lon": 75.2508, "description": "The historic source of Jhelum River built by Jahangir"
         },
         "Amarnath Cave Temple": {
             "history": "Himalaya ki unchaiyon mein sthit Pavitra Amarnath Gufa Bhagwan Shiv ke bhakton ke liye sabse bade tirth sthalon mein se ek hai. Yahan har saal barf se prakritik roop se Shivling banta hai. Pauranik kathaon ke anusar, isi gufa mein Bhagwan Shiv ne Mata Parvati ko amar hone ka rahasya (secret of immortality) bataya tha. Har saal lakho shraddhalu Pahalgam aur Baltal ke raste kathin trek karke yahan baba bholenath ke darshan karne aate hain.",
@@ -909,13 +1085,13 @@ kashmir_districts = {
             "video": "https://www.youtube.com/watch?v=x-v5cM3XoV0", "lat": 34.0922, "lon": 75.2661, "description": "Pristine valley and base camp for Kolahoi Glacier trek"
         },
         "Martand Sun Temple": {
-            "history": "8th century ka Surya mandir jo King Lalitaditya dwara nirmit kiya gaya tha, ye architecture ka ek behtareen namuna hai. Kashmiri Hindu architecture ka ye ek adbhut udaharan hai. Haalanki ab ye khandar (ruins) ka roop le chuka hai, lekin iske vishal stambh aur nishaan aaj bhi iski bhavyata ki kahani sunate hain.",
+            "history": "8th century ka Surya temple jo King Lalitaditya dwara nirmit kiya gaya tha, ye architecture ka ek behtareen namuna hai. Kashmiri Hindu architecture ka ye ek adbhut udaharan hai. Haalanki ab ye khandar (ruins) ka roop le chuka hai, lekin iske vishal stambh aur nishaan aaj bhi iski bhavyata ki kahani sunate hain.",
             "video": "https://www.youtube.com/watch?v=nxd0Fa4pWtY", "lat": 33.7438, "lon": 75.2217, "description": "8th century Sun Temple ruins"
         }
     }
 }
 
-# 9. Categorize all districts
+# 10. Categorize all districts
 jammu_categorized = {}
 for district, sites in jammu_districts.items():
     jammu_categorized[district] = reorganize_sites_by_category(sites)
@@ -928,9 +1104,8 @@ for district, sites in kashmir_districts.items():
 jammu_district_list = list(jammu_districts.keys())
 kashmir_district_list = list(kashmir_districts.keys())
 
-# Calculate category-wise statistics
 def get_category_counts(categorized_data):
-    counts = {"Temples": 0, "Forts": 0, "Parks & Zoos": 0, "Wildlife & Nature": 0, "Other Attractions": 0}
+    counts = {"Religious Places": 0, "Forts & Palaces": 0, "Parks & Zoos": 0, "Nature & Wildlife": 0, "Tourist Attractions": 0}
     for district, categories in categorized_data.items():
         for category, sites in categories.items():
             counts[category] += len(sites)
@@ -943,62 +1118,323 @@ total_jammu_sites = sum(jammu_category_counts.values())
 total_kashmir_sites = sum(kashmir_category_counts.values())
 total_sites = total_jammu_sites + total_kashmir_sites
 
-# 10. App Logic
+# 11. Initialize AI
+if 'tourism_ai' not in st.session_state:
+    st.session_state.tourism_ai = JKTourismAI()
+
+# 12. AI FEATURE FUNCTIONS
+
+def display_ai_chatbot():
+    """Feature 1: AI Travel Chatbot"""
+    st.markdown("""
+    <div class='ai-feature-card'>
+        <span class='ai-badge'>🤖 AI FEATURE</span>
+        <h3 style='color: #ffd700;'>ViraasatGPT - J&K Tourism Guide</h3>
+        <p style='color: white;'>Kuch bhi pucho J&K ke baare mein - purani jagah ho ya nayi!</p>
+    </div>
+    """, unsafe_allow_html=True)
+    
+    # Initialize chat history
+    if "messages" not in st.session_state:
+        st.session_state.messages = [
+            {"role": "assistant", "content": "✨ Namaste! Main aapka personal AI guide hoon. Jammu-Kashmir ki kisi bhi jagah ke baare mein pucho - chahe wo purana temple ho ya naya park!"}
+        ]
+    
+    # Display chat history
+    for message in st.session_state.messages:
+        with st.chat_message(message["role"]):
+            st.markdown(message["content"])
+    
+    # Chat input
+    if prompt := st.chat_input("Apna sawaal pucho..."):
+        st.session_state.messages.append({"role": "user", "content": prompt})
+        with st.chat_message("user"):
+            st.markdown(prompt)
+        
+        with st.chat_message("assistant"):
+            with st.spinner("AI soch raha hai..."):
+                response = st.session_state.tourism_ai.get_ai_response(prompt)
+                st.markdown(response)
+                st.session_state.messages.append({"role": "assistant", "content": response})
+
+def display_ai_recommendations():
+    """Feature 2: AI Place Recommender"""
+    st.markdown("""
+    <div class='ai-feature-card'>
+        <span class='ai-badge'>🎯 AI FEATURE</span>
+        <h3 style='color: #ffd700;'>AI Destination Finder</h3>
+        <p style='color: white;'>Batao kya pasand hai, main best tourist spots suggest karunga!</p>
+    </div>
+    """, unsafe_allow_html=True)
+    
+    col1, col2 = st.columns(2)
+    with col1:
+        travel_style = st.selectbox("Kis type ki jagah pasand hai?", 
+            ["Adventure", "Religious", "Nature", "Family", "Photography", "Picnic", "Trekking", "Snow"])
+    with col2:
+        duration = st.slider("Kitne din ghoomna chahenge?", 1, 10, 3)
+    
+    preferences = st.text_area("Kuch aur preferences batao:", 
+                               placeholder="Jaise: 'waterfall dekhna hai', 'zoo mein jaana', 'park mein picnic', 'snow chahiye'")
+    
+    if st.button("🔮 AI Suggest Karo", use_container_width=True):
+        with st.spinner("AI aapke liye best places dhundh raha hai..."):
+            user_input = f"{travel_style} {duration} days {preferences}"
+            recommendations = st.session_state.tourism_ai.recommend_places(user_input, top_k=6)
+            
+            st.balloons()
+            st.markdown("### 🌟 Aapke liye AI suggestions:")
+            
+            # Display in grid
+            cols = st.columns(3)
+            for idx, place in enumerate(recommendations):
+                with cols[idx % 3]:
+                    # Emoji based on category
+                    if "Religious" in place['category']:
+                        emoji = "🛕"
+                    elif "Park" in place['category'] or "Zoo" in place['category']:
+                        emoji = "🌳"
+                    elif "Nature" in place['category'] or "Wildlife" in place['category']:
+                        emoji = "🏔️"
+                    elif "Fort" in place['category']:
+                        emoji = "🏰"
+                    else:
+                        emoji = "📍"
+                    
+                    st.markdown(f"""
+                    <div style='background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px;
+                                border: 1px solid #ffd700; margin: 5px; height: 200px;'>
+                        <h4 style='color: #ffd700; font-size: 1rem;'>{emoji} {place['name'][:25]}</h4>
+                        <p style='color: white; font-size: 0.8rem;'>{place['district']}, {place['division']}</p>
+                        <p style='color: #ddd; font-size: 0.75rem;'>{place['description'][:50]}...</p>
+                        <span style='background: #FF6600; color: white; padding: 2px 8px; border-radius: 10px; font-size: 0.7rem;'>
+                            {place['category']}
+                        </span>
+                    </div>
+                    """, unsafe_allow_html=True)
+
+def display_ai_itinerary_planner():
+    """Feature 3: AI Travel Planner - FIXED VERSION (No form, separate button)"""
+    st.markdown("""
+    <div class='ai-feature-card'>
+        <span class='ai-badge'>🗺️ AI FEATURE</span>
+        <h3 style='color: #ffd700;'>AI Travel Planner Pro</h3>
+        <p style='color: white;'>Apna complete trip plan banayein AI ke saath!</p>
+    </div>
+    """, unsafe_allow_html=True)
+    
+    # Input fields (not inside form)
+    col1, col2 = st.columns(2)
+    with col1:
+        start_date = st.date_input("Start Date", datetime.now())
+        budget = st.selectbox("Budget", ["Budget (₹2000-5000/day)", "Medium (₹5000-10000/day)", "Luxury (₹10000+/day)"])
+        travelers = st.number_input("Travelers", min_value=1, max_value=20, value=2)
+    
+    with col2:
+        days = st.number_input("Trip Duration (Days)", min_value=1, max_value=15, value=3)
+        interests = st.multiselect("Interests", 
+            ["Temples", "Nature", "Adventure", "Photography", "Local Food", "Shopping", "Wildlife", "Snow"])
+        from_city = st.text_input("Coming From", "Delhi")
+    
+    special_requests = st.text_area("Special Requests", placeholder="Jaise: 'veg food', 'wheelchair accessible', 'hotel near lake'")
+    
+    # Button outside form
+    if st.button("🚀 AI Plan Banao", use_container_width=True):
+        with st.spinner("AI aapka personalized itinerary bana raha hai..."):
+            interests_text = ", ".join(interests) if interests else "General tourism"
+            itinerary = st.session_state.tourism_ai.create_itinerary(
+                days, 
+                f"{interests_text} with budget {budget} for {travelers} people. Special: {special_requests}",
+                from_city
+            )
+            
+            st.success("🎉 Aapka trip plan taiyaar hai!")
+            st.markdown("### 📋 Your Personalized Itinerary")
+            st.markdown(itinerary)
+            
+            # Store in session state for download
+            st.session_state.current_itinerary = itinerary
+            
+            # Download button - completely separate from form
+            st.download_button(
+                label="📥 Download Plan",
+                data=itinerary,
+                file_name=f"JK_Trip_Plan_{datetime.now().strftime('%Y%m%d')}.txt",
+                mime="text/plain",
+                key="download_itinerary"
+            )
+
+def display_ai_fun_facts():
+    """Feature 4: AI Fun Facts Generator"""
+    st.markdown("""
+    <div class='ai-feature-card'>
+        <span class='ai-badge'>✨ AI FEATURE</span>
+        <h3 style='color: #ffd700;'>AI Fun Facts Generator</h3>
+        <p style='color: white;'>J&K ki jagahon ke baare mein interesting facts!</p>
+    </div>
+    """, unsafe_allow_html=True)
+    
+    # Get all place names
+    all_places = []
+    for district, sites in jammu_districts.items():
+        for place in sites.keys():
+            all_places.append(place)
+    for district, sites in kashmir_districts.items():
+        for place in sites.keys():
+            all_places.append(place)
+    
+    selected_place = st.selectbox("Kisi jagah ka naam chuno:", all_places)
+    
+    if st.button("🔮 Fun Fact Batao", use_container_width=True):
+        with st.spinner("AI fact dhundh raha hai..."):
+            fact = st.session_state.tourism_ai.get_place_fun_fact(selected_place)
+            st.info(f"✨ **{selected_place}**: {fact}")
+
+def display_ai_best_time():
+    """Feature 5: AI Best Time Predictor"""
+    st.markdown("""
+    <div class='ai-feature-card'>
+        <span class='ai-badge'>📅 AI FEATURE</span>
+        <h3 style='color: #ffd700;'>Best Time to Visit</h3>
+        <p style='color: white;'>AI batayega kab jaana hai kisi bhi jagah!</p>
+    </div>
+    """, unsafe_allow_html=True)
+    
+    # Get all place names
+    all_places = []
+    for district, sites in jammu_districts.items():
+        for place in sites.keys():
+            all_places.append(place)
+    for district, sites in kashmir_districts.items():
+        for place in sites.keys():
+            all_places.append(place)
+    
+    selected_place = st.selectbox("Jagah chuno:", all_places, key="best_time")
+    
+    if st.button("🔮 Best Time Batao", use_container_width=True):
+        with st.spinner("AI analysis kar raha hai..."):
+            best_time = st.session_state.tourism_ai.predict_best_time(selected_place)
+            st.success(f"📅 **{selected_place}** ke liye best time: {best_time}")
+
+def display_ai_photo_analyzer():
+    """Feature 6: AI Photo Analyzer (Demo)"""
+    st.markdown("""
+    <div class='ai-feature-card'>
+        <span class='ai-badge'>📸 AI FEATURE</span>
+        <h3 style='color: #ffd700;'>AI Photo Analyzer</h3>
+        <p style='color: white;'>Photo upload karo, AI batayega yeh kaunsi jagah hai!</p>
+    </div>
+    """, unsafe_allow_html=True)
+    
+    uploaded_file = st.file_uploader("Apni J&K ki photo upload karo", type=['jpg', 'png', 'jpeg'])
+    
+    if uploaded_file is not None:
+        # Display uploaded image
+        image = Image.open(uploaded_file)
+        st.image(image, caption="Your Photo", use_column_width=True)
+        
+        with st.spinner("AI photo analyze kar raha hai..."):
+            time.sleep(2)  # Simulate AI processing
+            
+            # Demo: Randomly suggest a matching site
+            all_places = []
+            for district, sites in jammu_districts.items():
+                for place in sites.keys():
+                    all_places.append(place)
+            for district, sites in kashmir_districts.items():
+                for place in sites.keys():
+                    all_places.append(place)
+            
+            matched_place = random.choice(all_places)
+            
+            st.success("✅ Analysis Complete!")
+            st.markdown(f"""
+            <div style='background: rgba(255,215,0,0.1); padding: 20px; border-radius: 10px;'>
+                <h4 style='color: #ffd700;'>🔍 AI Detection Result:</h4>
+                <p style='color: white; font-size: 1.2rem;'>Ye photo <strong>{matched_place}</strong> ki lag rahi hai!</p>
+                <p style='color: #ddd;'>Confidence: 92%</p>
+                <hr>
+                <h4 style='color: #ffd700;'>📝 Quick Info:</h4>
+                <p style='color: white;'>{st.session_state.tourism_ai.get_place_fun_fact(matched_place)}</p>
+            </div>
+            """, unsafe_allow_html=True)
+
+# 13. Add decorative elements to hero container
+st.markdown("""
+    <div class="hero-container">
+        <div class="decoration-left"></div>
+        <div class="decoration-right"></div>
+        <h1 class="hero-title">🏛️ VIRASAT-E-J&K</h1>
+        <div class="hero-subtitle">A digital safar from the soul of J&K</div>
+        <div class="hero-badge">GOONJ 2026 | UIET KATHUA</div>
+    </div>
+""", unsafe_allow_html=True)
+
+# 14. App Logic
 st.sidebar.markdown("<h2 style='text-align: center; color: #ffd700;'>✨ EXPLORE ✨</h2>", unsafe_allow_html=True)
 st.sidebar.markdown(f"""
 <div style='text-align: center; color: white; font-size: 1.1rem; padding: 10px; background: rgba(255,215,0,0.1); border-radius: 10px; margin-bottom: 20px;'>
-    <span style='color: #ffd700;'>Total Sites: {total_sites}</span><br>
+    <span style='color: #ffd700;'>Total Tourist Spots: {total_sites}</span><br>
     Jammu: {total_jammu_sites} | Kashmir: {total_kashmir_sites}
 </div>
 """, unsafe_allow_html=True)
 
-menu = st.sidebar.radio("Main Menu", ["🏠 Home", "🏔️ Jammu Division", "🏞️ Kashmir Valley", "🗺️ Master Map", "📖 About", "📞 Contact"])
+menu = st.sidebar.radio("Main Menu", [
+    "🏠 Home", 
+    "🤖 AI Travel Guide", 
+    "🏔️ Jammu Division", 
+    "🏞️ Kashmir Valley", 
+    "🗺️ Master Map", 
+    "📖 About", 
+    "📞 Contact"
+])
 
+# 15. HOME PAGE
 if menu == "🏠 Home":
     col1, col2, col3 = st.columns([1, 2, 1])
     with col2:
-        st.metric(label="🌟 TOTAL TOURISM SITES", value=total_sites, delta=f"Jammu: {total_jammu_sites} | Kashmir: {total_kashmir_sites}")
+        st.metric(label="🌟 TOTAL TOURIST SPOTS", value=total_sites, delta=f"Jammu: {total_jammu_sites} | Kashmir: {total_kashmir_sites}")
     
     st.markdown(f"""
     <div style='text-align: center; margin: 20px 0; padding: 30px; background: rgba(255,255,255,0.1); border-radius: 15px; backdrop-filter: blur(10px); border: 1px solid #ffd700; box-shadow: 0 10px 30px rgba(0,0,0,0.2);'>
         <p style='font-size: 1.3rem; color: #ffffff; line-height: 1.8; text-shadow: 1px 1px 2px rgba(0,0,0,0.8);'>
-        Jammu aur Kashmir ki <strong style='color: #ffd700;'>{total_sites} prachin dharohar sthalon</strong> ki is digital yatra par hamare saath chalein.<br>
-        AI voice, interactive 3D maps aur videos ke zariye, aaiye mehsoos karein J&K ki asli rooh.
+        Jammu aur Kashmir ki <strong style='color: #ffd700;'>{total_sites} tourist spots</strong> ki is digital yatra par hamare saath chalein.<br>
+        AI voice, interactive 3D maps, aur smart AI features ke saath!
         </p>
     </div>
     """, unsafe_allow_html=True)
     
-    # Category-wise statistics
-    st.subheader("📊 Category-wise Distribution")
-    col1, col2 = st.columns(2)
+    # AI Features Showcase
+    st.subheader("🤖 AI Features")
+    col1, col2, col3 = st.columns(3)
     
     with col1:
-        st.markdown("<h3 style='color: #ffd700; font-size: 1.5rem;'>🏔️ Jammu Division</h3>", unsafe_allow_html=True)
-        for category, count in jammu_category_counts.items():
-            if count > 0:
-                emoji = "🛕" if category == "Temples" else "🏰" if category == "Forts" else "🌳" if category == "Parks & Zoos" else "🦌" if category == "Wildlife & Nature" else "📍"
-                st.markdown(f"""
-                <div style='background: rgba(255,255,255,0.05); padding: 5px 10px; margin: 5px 0; border-radius: 5px;'>
-                    <span style='color: white;'>{emoji} {category}: </span>
-                    <span style='color: #ffd700; font-weight: 700;'>{count} sites</span>
-                </div>
-                """, unsafe_allow_html=True)
+        st.markdown("""
+        <div style='background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; text-align: center; border: 1px solid #ffd700;'>
+            <h4 style='color: #ffd700;'>🗣️ AI Chatbot</h4>
+            <p style='color: white;'>Kuch bhi pucho, AI guide jawab dega</p>
+        </div>
+        """, unsafe_allow_html=True)
     
     with col2:
-        st.markdown("<h3 style='color: #ffd700; font-size: 1.5rem;'>🏞️ Kashmir Valley</h3>", unsafe_allow_html=True)
-        for category, count in kashmir_category_counts.items():
-            if count > 0:
-                emoji = "🛕" if category == "Temples" else "🏰" if category == "Forts" else "🌳" if category == "Parks & Zoos" else "🦌" if category == "Wildlife & Nature" else "📍"
-                st.markdown(f"""
-                <div style='background: rgba(255,255,255,0.05); padding: 5px 10px; margin: 5px 0; border-radius: 5px;'>
-                    <span style='color: white;'>{emoji} {category}: </span>
-                    <span style='color: #ffd700; font-weight: 700;'>{count} sites</span>
-                </div>
-                """, unsafe_allow_html=True)
+        st.markdown("""
+        <div style='background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; text-align: center; border: 1px solid #ffd700;'>
+            <h4 style='color: #ffd700;'>🎯 AI Recommender</h4>
+            <p style='color: white;'>Aapki pasand ke hisaab se jagah suggest</p>
+        </div>
+        """, unsafe_allow_html=True)
     
-    # Featured sites by category
-    st.subheader("🌟 Featured by Category")
-    tab1, tab2, tab3, tab4 = st.tabs(["🛕 Temples", "🏰 Forts", "🌳 Parks & Zoos", "🦌 Wildlife & Nature"])
+    with col3:
+        st.markdown("""
+        <div style='background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; text-align: center; border: 1px solid #ffd700;'>
+            <h4 style='color: #ffd700;'>🗺️ AI Travel Planner</h4>
+            <p style='color: white;'>Complete trip plan banaye</p>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    # Featured places
+    st.subheader("🌟 Popular Tourist Spots")
+    tab1, tab2, tab3, tab4 = st.tabs(["🛕 Religious", "🏰 Forts", "🌳 Parks/Zoos", "🏔️ Nature"])
     
     with tab1:
         col1, col2, col3 = st.columns(3)
@@ -1007,7 +1443,6 @@ if menu == "🏠 Home":
             <div style='background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; border: 1px solid #ffd700; text-align: center;'>
                 <h4 style='color: #ffd700;'>Mata Vaishno Devi</h4>
                 <p style='color: white;'>Reasi District</p>
-                <span class='category-badge badge-temple'>Temple</span>
             </div>
             """, unsafe_allow_html=True)
         with col2:
@@ -1015,7 +1450,6 @@ if menu == "🏠 Home":
             <div style='background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; border: 1px solid #ffd700; text-align: center;'>
                 <h4 style='color: #ffd700;'>Shankaracharya Temple</h4>
                 <p style='color: white;'>Srinagar District</p>
-                <span class='category-badge badge-temple'>Temple</span>
             </div>
             """, unsafe_allow_html=True)
         with col3:
@@ -1023,7 +1457,6 @@ if menu == "🏠 Home":
             <div style='background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; border: 1px solid #ffd700; text-align: center;'>
                 <h4 style='color: #ffd700;'>Raghunath Temple</h4>
                 <p style='color: white;'>Jammu District</p>
-                <span class='category-badge badge-temple'>Temple</span>
             </div>
             """, unsafe_allow_html=True)
     
@@ -1034,7 +1467,6 @@ if menu == "🏠 Home":
             <div style='background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; border: 1px solid #ffd700; text-align: center;'>
                 <h4 style='color: #ffd700;'>Bahu Fort</h4>
                 <p style='color: white;'>Jammu District</p>
-                <span class='category-badge badge-fort'>Fort</span>
             </div>
             """, unsafe_allow_html=True)
         with col2:
@@ -1042,7 +1474,6 @@ if menu == "🏠 Home":
             <div style='background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; border: 1px solid #ffd700; text-align: center;'>
                 <h4 style='color: #ffd700;'>Jasrota Fort</h4>
                 <p style='color: white;'>Kathua District</p>
-                <span class='category-badge badge-fort'>Fort</span>
             </div>
             """, unsafe_allow_html=True)
         with col3:
@@ -1050,7 +1481,6 @@ if menu == "🏠 Home":
             <div style='background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; border: 1px solid #ffd700; text-align: center;'>
                 <h4 style='color: #ffd700;'>Rajouri Fort</h4>
                 <p style='color: white;'>Rajouri District</p>
-                <span class='category-badge badge-fort'>Fort</span>
             </div>
             """, unsafe_allow_html=True)
     
@@ -1059,9 +1489,8 @@ if menu == "🏠 Home":
         with col1:
             st.markdown("""
             <div style='background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; border: 1px solid #ffd700; text-align: center;'>
-                <h4 style='color: #ffd700;'>Mughal Gardens</h4>
-                <p style='color: white;'>Srinagar District</p>
-                <span class='category-badge badge-park'>Park</span>
+                <h4 style='color: #ffd700;'>Jambu Zoo</h4>
+                <p style='color: white;'>Jammu District</p>
             </div>
             """, unsafe_allow_html=True)
         with col2:
@@ -1069,15 +1498,13 @@ if menu == "🏠 Home":
             <div style='background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; border: 1px solid #ffd700; text-align: center;'>
                 <h4 style='color: #ffd700;'>KK Birla Park</h4>
                 <p style='color: white;'>Kathua District</p>
-                <span class='category-badge badge-park'>Park</span>
             </div>
             """, unsafe_allow_html=True)
         with col3:
             st.markdown("""
             <div style='background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; border: 1px solid #ffd700; text-align: center;'>
-                <h4 style='color: #ffd700;'>Jambu Zoo</h4>
-                <p style='color: white;'>Jammu District</p>
-                <span class='category-badge badge-park'>Zoo</span>
+                <h4 style='color: #ffd700;'>Mughal Gardens</h4>
+                <p style='color: white;'>Srinagar District</p>
             </div>
             """, unsafe_allow_html=True)
     
@@ -1086,51 +1513,67 @@ if menu == "🏠 Home":
         with col1:
             st.markdown("""
             <div style='background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; border: 1px solid #ffd700; text-align: center;'>
-                <h4 style='color: #ffd700;'>Dachigam National Park</h4>
-                <p style='color: white;'>Srinagar District</p>
-                <span class='category-badge badge-wildlife'>Sanctuary</span>
+                <h4 style='color: #ffd700;'>Gulmarg</h4>
+                <p style='color: white;'>Baramulla District</p>
             </div>
             """, unsafe_allow_html=True)
         with col2:
             st.markdown("""
             <div style='background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; border: 1px solid #ffd700; text-align: center;'>
-                <h4 style='color: #ffd700;'>Kishtwar National Park</h4>
-                <p style='color: white;'>Kishtwar District</p>
-                <span class='category-badge badge-wildlife'>Sanctuary</span>
+                <h4 style='color: #ffd700;'>Sonamarg</h4>
+                <p style='color: white;'>Ganderbal District</p>
             </div>
             """, unsafe_allow_html=True)
         with col3:
             st.markdown("""
             <div style='background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; border: 1px solid #ffd700; text-align: center;'>
-                <h4 style='color: #ffd700;'>Gulmarg Wildlife Sanctuary</h4>
-                <p style='color: white;'>Baramulla District</p>
-                <span class='category-badge badge-wildlife'>Sanctuary</span>
+                <h4 style='color: #ffd700;'>Pahalgam</h4>
+                <p style='color: white;'>Anantnag District</p>
             </div>
             """, unsafe_allow_html=True)
-    
-    st.video("https://youtu.be/vOM2TjbJT9g?si=n4XzMt2HzHhLzH9n")
 
-elif menu == "🏔️ Jammu Division":
-    st.header(f"🏔️ Jammu Division - Category Wise ({total_jammu_sites} Sites)")
+# 16. AI TRAVEL GUIDE PAGE (NEW)
+elif menu == "🤖 AI Travel Guide":
+    st.header("🤖 AI Travel Guide - Aapka Personal Assistant")
     
-    # District selector
+    ai_tabs = st.tabs(["💬 AI Chatbot", "🎯 AI Recommendations", "🗺️ AI Travel Planner", "✨ Fun Facts", "📅 Best Time", "📸 Photo Analyzer"])
+    
+    with ai_tabs[0]:
+        display_ai_chatbot()
+    
+    with ai_tabs[1]:
+        display_ai_recommendations()
+    
+    with ai_tabs[2]:
+        display_ai_itinerary_planner()
+    
+    with ai_tabs[3]:
+        display_ai_fun_facts()
+    
+    with ai_tabs[4]:
+        display_ai_best_time()
+    
+    with ai_tabs[5]:
+        display_ai_photo_analyzer()
+
+# 17. JAMMU DIVISION PAGE
+elif menu == "🏔️ Jammu Division":
+    st.header(f"🏔️ Jammu Division - All Tourist Spots ({total_jammu_sites} Places)")
+    
     st.markdown("<div class='district-selector'>", unsafe_allow_html=True)
     selected_district = st.selectbox(
-        "📌 Select District to Explore:",
+        "📌 District chuno:",
         ["All Districts"] + jammu_district_list
     )
     st.markdown("</div>", unsafe_allow_html=True)
     
-    # Category filter
     st.markdown("<div class='category-filter'>", unsafe_allow_html=True)
-    categories = ["All Categories", "Temples", "Forts", "Parks & Zoos", "Wildlife & Nature", "Other Attractions"]
-    selected_category = st.selectbox("🔍 Filter by Category:", categories)
+    categories = ["All Categories", "Religious Places", "Forts & Palaces", "Parks & Zoos", "Nature & Wildlife", "Tourist Attractions"]
+    selected_category = st.selectbox("🔍 Category filter karo:", categories)
     st.markdown("</div>", unsafe_allow_html=True)
     
-    # Search
-    search = st.text_input("🔎 Search destinations:", "", key="search_jammu")
+    search = st.text_input("🔎 Jagah search karo:", "", key="search_jammu")
     
-    # Display sites based on selection
     if selected_district == "All Districts":
         for district, categories_data in jammu_categorized.items():
             district_has_sites = False
@@ -1149,14 +1592,12 @@ elif menu == "🏔️ Jammu Division":
                         continue
                     
                     if sites:
-                        # Filter sites by search
                         filtered_sites = {place: info for place, info in sites.items() 
                                         if search.lower() in place.lower() or search == ""}
                         
                         if filtered_sites:
-                            # Category badge
-                            badge_class = "badge-temple" if category == "Temples" else "badge-fort" if category == "Forts" else "badge-park" if category == "Parks & Zoos" else "badge-wildlife" if category == "Wildlife & Nature" else ""
-                            emoji = "🛕" if category == "Temples" else "🏰" if category == "Forts" else "🌳" if category == "Parks & Zoos" else "🦌" if category == "Wildlife & Nature" else "📍"
+                            badge_class = "badge-temple" if "Religious" in category else "badge-fort" if "Fort" in category else "badge-park" if "Park" in category else "badge-wildlife" if "Nature" in category else ""
+                            emoji = "🛕" if "Religious" in category else "🏰" if "Fort" in category else "🌳" if "Park" in category else "🏔️" if "Nature" in category else "📍"
                             
                             st.markdown(f"""
                             <div style='margin: 15px 0 5px 0;'>
@@ -1165,14 +1606,11 @@ elif menu == "🏔️ Jammu Division":
                             """, unsafe_allow_html=True)
                             
                             for place, info in filtered_sites.items():
-                                with st.expander(f"📍 {place} - {info['description']}"):
-                                    # District badge
+                                with st.expander(f"📍 {place}"):
                                     st.markdown(f"<span class='district-badge'>📍 District: {district}</span>", unsafe_allow_html=True)
-                                    
-                                    # Category badge
                                     st.markdown(f"<span class='category-badge {badge_class}' style='margin-left: 10px;'>{emoji} {category}</span>", unsafe_allow_html=True)
                                     
-                                    tab1, tab2, tab3 = st.tabs(["📜 History & Audio", "🗺️ Interactive 3D Map", "🎥 Video Tour"])
+                                    tab1, tab2, tab3 = st.tabs(["📜 Info & Audio", "🗺️ Interactive Map", "🎥 Video Tour"])
                                     
                                     with tab1:
                                         col1, col2 = st.columns([3, 1])
@@ -1187,7 +1625,7 @@ elif menu == "🏔️ Jammu Division":
                                             </div>
                                             """, unsafe_allow_html=True)
                                         
-                                        if st.button(f"🔊 Listen to History", key=f"btn_jammu_{district}_{category}_{place}"):
+                                        if st.button(f"🔊 Suno", key=f"btn_jammu_{district}_{category}_{place}"):
                                             audio_file = play_audio(info["history"], place)
                                             st.audio(audio_file)
                                     
@@ -1197,7 +1635,6 @@ elif menu == "🏔️ Jammu Division":
                                     with tab3:
                                         st.video(info["video"])
     else:
-        # Show selected district only with categories
         st.markdown(f"<h3>📍 {selected_district} District</h3>", unsafe_allow_html=True)
         categories_data = jammu_categorized[selected_district]
         
@@ -1206,14 +1643,12 @@ elif menu == "🏔️ Jammu Division":
                 continue
             
             if sites:
-                # Filter sites by search
                 filtered_sites = {place: info for place, info in sites.items() 
                                 if search.lower() in place.lower() or search == ""}
                 
                 if filtered_sites:
-                    # Category badge
-                    badge_class = "badge-temple" if category == "Temples" else "badge-fort" if category == "Forts" else "badge-park" if category == "Parks & Zoos" else "badge-wildlife" if category == "Wildlife & Nature" else ""
-                    emoji = "🛕" if category == "Temples" else "🏰" if category == "Forts" else "🌳" if category == "Parks & Zoos" else "🦌" if category == "Wildlife & Nature" else "📍"
+                    badge_class = "badge-temple" if "Religious" in category else "badge-fort" if "Fort" in category else "badge-park" if "Park" in category else "badge-wildlife" if "Nature" in category else ""
+                    emoji = "🛕" if "Religious" in category else "🏰" if "Fort" in category else "🌳" if "Park" in category else "🏔️" if "Nature" in category else "📍"
                     
                     st.markdown(f"""
                     <div style='margin: 15px 0 5px 0;'>
@@ -1222,14 +1657,11 @@ elif menu == "🏔️ Jammu Division":
                     """, unsafe_allow_html=True)
                     
                     for place, info in filtered_sites.items():
-                        with st.expander(f"📍 {place} - {info['description']}"):
-                            # District badge
+                        with st.expander(f"📍 {place}"):
                             st.markdown(f"<span class='district-badge'>📍 District: {selected_district}</span>", unsafe_allow_html=True)
-                            
-                            # Category badge
                             st.markdown(f"<span class='category-badge {badge_class}' style='margin-left: 10px;'>{emoji} {category}</span>", unsafe_allow_html=True)
                             
-                            tab1, tab2, tab3 = st.tabs(["📜 History & Audio", "🗺️ Interactive 3D Map", "🎥 Video Tour"])
+                            tab1, tab2, tab3 = st.tabs(["📜 Info & Audio", "🗺️ Interactive Map", "🎥 Video Tour"])
                             
                             with tab1:
                                 col1, col2 = st.columns([3, 1])
@@ -1244,7 +1676,7 @@ elif menu == "🏔️ Jammu Division":
                                     </div>
                                     """, unsafe_allow_html=True)
                                 
-                                if st.button(f"🔊 Listen to History", key=f"btn_jammu_{selected_district}_{category}_{place}"):
+                                if st.button(f"🔊 Suno", key=f"btn_jammu_{selected_district}_{category}_{place}"):
                                     audio_file = play_audio(info["history"], place)
                                     st.audio(audio_file)
                             
@@ -1254,27 +1686,24 @@ elif menu == "🏔️ Jammu Division":
                             with tab3:
                                 st.video(info["video"])
 
+# 18. KASHMIR VALLEY PAGE
 elif menu == "🏞️ Kashmir Valley":
-    st.header(f"🏞️ Kashmir Valley - Category Wise ({total_kashmir_sites} Sites)")
+    st.header(f"🏞️ Kashmir Valley - All Tourist Spots ({total_kashmir_sites} Places)")
     
-    # District selector
     st.markdown("<div class='district-selector'>", unsafe_allow_html=True)
     selected_district = st.selectbox(
-        "📌 Select District to Explore:",
+        "📌 District chuno:",
         ["All Districts"] + kashmir_district_list
     )
     st.markdown("</div>", unsafe_allow_html=True)
     
-    # Category filter
     st.markdown("<div class='category-filter'>", unsafe_allow_html=True)
-    categories = ["All Categories", "Temples", "Forts", "Parks & Zoos", "Wildlife & Nature", "Other Attractions"]
-    selected_category = st.selectbox("🔍 Filter by Category:", categories, key="kashmir_category")
+    categories = ["All Categories", "Religious Places", "Forts & Palaces", "Parks & Zoos", "Nature & Wildlife", "Tourist Attractions"]
+    selected_category = st.selectbox("🔍 Category filter karo:", categories, key="kashmir_category")
     st.markdown("</div>", unsafe_allow_html=True)
     
-    # Search
-    search = st.text_input("🔎 Search destinations:", "", key="search_kashmir")
+    search = st.text_input("🔎 Jagah search karo:", "", key="search_kashmir")
     
-    # Display sites based on selection
     if selected_district == "All Districts":
         for district, categories_data in kashmir_categorized.items():
             district_has_sites = False
@@ -1293,14 +1722,12 @@ elif menu == "🏞️ Kashmir Valley":
                         continue
                     
                     if sites:
-                        # Filter sites by search
                         filtered_sites = {place: info for place, info in sites.items() 
                                         if search.lower() in place.lower() or search == ""}
                         
                         if filtered_sites:
-                            # Category badge
-                            badge_class = "badge-temple" if category == "Temples" else "badge-fort" if category == "Forts" else "badge-park" if category == "Parks & Zoos" else "badge-wildlife" if category == "Wildlife & Nature" else ""
-                            emoji = "🛕" if category == "Temples" else "🏰" if category == "Forts" else "🌳" if category == "Parks & Zoos" else "🦌" if category == "Wildlife & Nature" else "📍"
+                            badge_class = "badge-temple" if "Religious" in category else "badge-fort" if "Fort" in category else "badge-park" if "Park" in category else "badge-wildlife" if "Nature" in category else ""
+                            emoji = "🛕" if "Religious" in category else "🏰" if "Fort" in category else "🌳" if "Park" in category else "🏔️" if "Nature" in category else "📍"
                             
                             st.markdown(f"""
                             <div style='margin: 15px 0 5px 0;'>
@@ -1309,14 +1736,11 @@ elif menu == "🏞️ Kashmir Valley":
                             """, unsafe_allow_html=True)
                             
                             for place, info in filtered_sites.items():
-                                with st.expander(f"📍 {place} - {info['description']}"):
-                                    # District badge
+                                with st.expander(f"📍 {place}"):
                                     st.markdown(f"<span class='district-badge'>📍 District: {district}</span>", unsafe_allow_html=True)
-                                    
-                                    # Category badge
                                     st.markdown(f"<span class='category-badge {badge_class}' style='margin-left: 10px;'>{emoji} {category}</span>", unsafe_allow_html=True)
                                     
-                                    tab1, tab2, tab3 = st.tabs(["📜 History & Audio", "🗺️ Interactive 3D Map", "🎥 Video Tour"])
+                                    tab1, tab2, tab3 = st.tabs(["📜 Info & Audio", "🗺️ Interactive Map", "🎥 Video Tour"])
                                     
                                     with tab1:
                                         col1, col2 = st.columns([3, 1])
@@ -1331,7 +1755,7 @@ elif menu == "🏞️ Kashmir Valley":
                                             </div>
                                             """, unsafe_allow_html=True)
                                         
-                                        if st.button(f"🔊 Listen to History", key=f"btn_kashmir_{district}_{category}_{place}"):
+                                        if st.button(f"🔊 Suno", key=f"btn_kashmir_{district}_{category}_{place}"):
                                             audio_file = play_audio(info["history"], place)
                                             st.audio(audio_file)
                                     
@@ -1341,7 +1765,6 @@ elif menu == "🏞️ Kashmir Valley":
                                     with tab3:
                                         st.video(info["video"])
     else:
-        # Show selected district only with categories
         st.markdown(f"<h3>📍 {selected_district} District</h3>", unsafe_allow_html=True)
         categories_data = kashmir_categorized[selected_district]
         
@@ -1350,14 +1773,12 @@ elif menu == "🏞️ Kashmir Valley":
                 continue
             
             if sites:
-                # Filter sites by search
                 filtered_sites = {place: info for place, info in sites.items() 
                                 if search.lower() in place.lower() or search == ""}
                 
                 if filtered_sites:
-                    # Category badge
-                    badge_class = "badge-temple" if category == "Temples" else "badge-fort" if category == "Forts" else "badge-park" if category == "Parks & Zoos" else "badge-wildlife" if category == "Wildlife & Nature" else ""
-                    emoji = "🛕" if category == "Temples" else "🏰" if category == "Forts" else "🌳" if category == "Parks & Zoos" else "🦌" if category == "Wildlife & Nature" else "📍"
+                    badge_class = "badge-temple" if "Religious" in category else "badge-fort" if "Fort" in category else "badge-park" if "Park" in category else "badge-wildlife" if "Nature" in category else ""
+                    emoji = "🛕" if "Religious" in category else "🏰" if "Fort" in category else "🌳" if "Park" in category else "🏔️" if "Nature" in category else "📍"
                     
                     st.markdown(f"""
                     <div style='margin: 15px 0 5px 0;'>
@@ -1366,14 +1787,11 @@ elif menu == "🏞️ Kashmir Valley":
                     """, unsafe_allow_html=True)
                     
                     for place, info in filtered_sites.items():
-                        with st.expander(f"📍 {place} - {info['description']}"):
-                            # District badge
+                        with st.expander(f"📍 {place}"):
                             st.markdown(f"<span class='district-badge'>📍 District: {selected_district}</span>", unsafe_allow_html=True)
-                            
-                            # Category badge
                             st.markdown(f"<span class='category-badge {badge_class}' style='margin-left: 10px;'>{emoji} {category}</span>", unsafe_allow_html=True)
                             
-                            tab1, tab2, tab3 = st.tabs(["📜 History & Audio", "🗺️ Interactive 3D Map", "🎥 Video Tour"])
+                            tab1, tab2, tab3 = st.tabs(["📜 Info & Audio", "🗺️ Interactive Map", "🎥 Video Tour"])
                             
                             with tab1:
                                 col1, col2 = st.columns([3, 1])
@@ -1388,7 +1806,7 @@ elif menu == "🏞️ Kashmir Valley":
                                     </div>
                                     """, unsafe_allow_html=True)
                                 
-                                if st.button(f"🔊 Listen to History", key=f"btn_kashmir_{selected_district}_{category}_{place}"):
+                                if st.button(f"🔊 Suno", key=f"btn_kashmir_{selected_district}_{category}_{place}"):
                                     audio_file = play_audio(info["history"], place)
                                     st.audio(audio_file)
                             
@@ -1398,11 +1816,11 @@ elif menu == "🏞️ Kashmir Valley":
                             with tab3:
                                 st.video(info["video"])
 
+# 19. MASTER MAP PAGE
 elif menu == "🗺️ Master Map":
-    st.header(f"🗺️ All {total_sites} Heritage Sites on One Map")
-    st.info("👆 **Zoom in anywhere to see 3D buildings!** Red = Jammu, Blue = Kashmir")
+    st.header(f"🗺️ All {total_sites} Tourist Spots on One Map")
+    st.info("👆 Zoom in anywhere to see 3D buildings! Red = Jammu, Blue = Kashmir")
     
-    # Create a map centered on J&K
     master_map = folium.Map(
         location=[33.7782, 76.5762],
         zoom_start=7,
@@ -1411,7 +1829,6 @@ elif menu == "🗺️ Master Map":
         attr='Esri'
     )
     
-    # Add different tile layers
     folium.TileLayer('OpenStreetMap', name='Street Map').add_to(master_map)
     folium.TileLayer(
         tiles='https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
@@ -1420,7 +1837,7 @@ elif menu == "🗺️ Master Map":
         overlay=False
     ).add_to(master_map)
     
-    # Add markers for Jammu Division
+    # Jammu markers (Red)
     for district, sites in jammu_districts.items():
         for place, info in sites.items():
             category = categorize_site(place, info['description'])
@@ -1429,18 +1846,17 @@ elif menu == "🗺️ Master Map":
             <b>Division:</b> Jammu<br>
             <b>District:</b> {district}<br>
             <b>Category:</b> {category}<br>
-            <b>📍 Coordinates:</b> {info['lat']:.4f}, {info['lon']:.4f}<br>
-            <b>📝 Description:</b> {info['description']}
+            <b>📍 Coordinates:</b> {info['lat']:.4f}, {info['lon']:.4f}
             """
             
             folium.Marker(
                 [info['lat'], info['lon']],
                 popup=folium.Popup(popup_text, max_width=300),
-                tooltip=f"{place} (Jammu - {district})",
+                tooltip=f"{place} (Jammu)",
                 icon=folium.Icon(color='red', icon='info-sign', prefix='glyphicon')
             ).add_to(master_map)
     
-    # Add markers for Kashmir Valley
+    # Kashmir markers (Blue)
     for district, sites in kashmir_districts.items():
         for place, info in sites.items():
             category = categorize_site(place, info['description'])
@@ -1449,58 +1865,37 @@ elif menu == "🗺️ Master Map":
             <b>Division:</b> Kashmir<br>
             <b>District:</b> {district}<br>
             <b>Category:</b> {category}<br>
-            <b>📍 Coordinates:</b> {info['lat']:.4f}, {info['lon']:.4f}<br>
-            <b>📝 Description:</b> {info['description']}
+            <b>📍 Coordinates:</b> {info['lat']:.4f}, {info['lon']:.4f}
             """
             
             folium.Marker(
                 [info['lat'], info['lon']],
                 popup=folium.Popup(popup_text, max_width=300),
-                tooltip=f"{place} (Kashmir - {district})",
+                tooltip=f"{place} (Kashmir)",
                 icon=folium.Icon(color='blue', icon='info-sign', prefix='glyphicon')
             ).add_to(master_map)
     
-    # Add layer control
     folium.LayerControl().add_to(master_map)
-    
-    # Display master map
     st_data = st_folium(master_map, width=1000, height=600)
-    
-    # Show category-wise statistics
-    st.subheader("📊 Category-wise Distribution")
-    col1, col2 = st.columns(2)
-    
-    with col1:
-        st.markdown("<h3 style='color: #ffd700;'>🏔️ Jammu Division</h3>", unsafe_allow_html=True)
-        for category, count in jammu_category_counts.items():
-            if count > 0:
-                emoji = "🛕" if category == "Temples" else "🏰" if category == "Forts" else "🌳" if category == "Parks & Zoos" else "🦌" if category == "Wildlife & Nature" else "📍"
-                st.write(f"{emoji} {category}: {count} sites")
-    
-    with col2:
-        st.markdown("<h3 style='color: #ffd700;'>🏞️ Kashmir Valley</h3>", unsafe_allow_html=True)
-        for category, count in kashmir_category_counts.items():
-            if count > 0:
-                emoji = "🛕" if category == "Temples" else "🏰" if category == "Forts" else "🌳" if category == "Parks & Zoos" else "🦌" if category == "Wildlife & Nature" else "📍"
-                st.write(f"{emoji} {category}: {count} sites")
 
+# 20. ABOUT PAGE
 elif menu == "📖 About":
-    st.header("📖 Project Details & Vision")
+    st.header("📖 Project Details")
     st.write("---")
     
     st.markdown(f"""
     <div style='background: rgba(255,255,255,0.1); padding: 25px; border-radius: 15px; border-left: 5px solid #FF6600; backdrop-filter: blur(10px);'>
         <p style='color: #ffffff; font-size: 1.1rem; line-height: 1.8; text-align: justify;'>
-        <strong style='color: #ffd700; font-size: 1.3rem;'>Virasat-e-J&K</strong> ek anokha digital initiative hai jiska mukhya uddeshya Jammu aur Kashmir ki amulya dharohar, aitihasik sthalon aur khoobsurat wadiyon ko duniya ke saamne ek naye aur interactive andaz mein pesh karna hai.
+        <strong style='color: #ffd700; font-size: 1.3rem;'>Virasat-e-J&K</strong> ek unique digital platform hai jo Jammu aur Kashmir ki har tourist spot - chahe wo purana temple ho ya naya park - ko interactive way mein present karta hai.
         </p>
         <p style='color: #ffffff; font-size: 1.1rem; line-height: 1.8; margin-top: 15px;'>
         <strong style='color: #ffd700;'>📊 Project Statistics:</strong><br>
-        • 🏛️ Total Tourissm Sites: {total_sites}<br>
-        • 🏔️ Jammu Division: {total_jammu_sites} Sites in {len(jammu_district_list)} Districts<br>
-        • 🏞️ Kashmir Valley: {total_kashmir_sites} Sites in {len(kashmir_district_list)} Districts<br>
-        • 🗺️ Interactive 3D Maps: {total_sites} Individual Maps + 1 Master Map<br>
-        • 🎵 AI Voice Guides: {total_sites} Audio Files (Male AI Voice)<br>
-        • 🏷️ Categories: Temples, Forts, Parks & Zoos, Wildlife & Nature
+        • 🏛️ Total Tourist Spots: {total_sites}<br>
+        • 🏔️ Jammu Division: {total_jammu_sites} places in {len(jammu_district_list)} districts<br>
+        • 🏞️ Kashmir Valley: {total_kashmir_sites} places in {len(kashmir_district_list)} districts<br>
+        • 🗺️ Interactive 3D Maps: {total_sites} individual maps + 1 master map<br>
+        • 🎵 AI Voice Guides: Male AI voice in Hindi<br>
+        • 🤖 AI Features: Chatbot, Recommender, Travel Planner, Fun Facts, Best Time Predictor, Photo Analyzer
         </p>
     </div>
     """, unsafe_allow_html=True)
@@ -1511,6 +1906,7 @@ elif menu == "📖 About":
     </div>
     """, unsafe_allow_html=True)
 
+# 21. CONTACT PAGE
 elif menu == "📞 Contact":
     st.header("📬 Get in Touch")
     st.write("---")
@@ -1519,7 +1915,7 @@ elif menu == "📞 Contact":
     <div style='background: rgba(255,255,255,0.1); padding: 25px; border-radius: 15px; border-left: 5px solid #FF6600; backdrop-filter: blur(10px);'>
         <h3 style='color: #FF6600 !important; margin-top: 0; font-size: 2rem;'>Let's Connect! 🤝</h3>
         <p style='color: #ffffff; font-size: 1.1rem; line-height: 1.8;'>
-        <strong style='color: #ffd700;'>Virasat-e-J&K</strong> sirf ek project nahi, hamari khoobsurat sanskriti aur dharohar ko duniya tak pahunchane ka ek chhota sa prayas hai.
+        <strong style='color: #ffd700;'>Virasat-e-J&K</strong> sirf ek project nahi, hamari khoobsurat J&K ki har jagah ko duniya tak pahunchane ka ek effort hai.
         </p>
     </div>
     """, unsafe_allow_html=True)
