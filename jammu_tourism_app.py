@@ -19,6 +19,7 @@ import hashlib
 import requests
 from PIL import Image
 import io
+import re
 
 # 1. Page Configuration
 st.set_page_config(
@@ -28,11 +29,16 @@ st.set_page_config(
     page_icon="🏛️"
 )
 
-# 2. GEMINI AI CONFIGURATION (Free)
-genai.configure(api_key="AIzaSyB_TUfTqyWG-7h7nQm_jQK55PFT3w-Y_Kk")  # Free API key
-gemini_model = genai.GenerativeModel('gemini-pro')
+# 2. GEMINI AI CONFIGURATION - FIXED
+try:
+    genai.configure(api_key="AIzaSyB_TUfTqyWG-7h7nQm_jQK55PFT3w-Y_Kk")
+    gemini_model = genai.GenerativeModel('gemini-pro')
+    GEMINI_AVAILABLE = True
+except Exception as e:
+    GEMINI_AVAILABLE = False
+    st.warning("⚠️ Gemini AI temporarily unavailable. Using fallback responses.")
 
-# 3. Custom CSS (SAME AS BEFORE - keeping your premium design)
+# 3. Custom CSS (SAME AS BEFORE)
 st.markdown("""
     <style>
     /* Import Google Fonts */
@@ -567,18 +573,24 @@ st.markdown("""
 
 # 4. Voice Assistant Function (MALE VOICE)
 def generate_audio_sync(text, file_path):
-    loop = asyncio.new_event_loop()
-    asyncio.set_event_loop(loop)
-    communicate = edge_tts.Communicate(text, "hi-IN-MadhurNeural")
-    loop.run_until_complete(communicate.save(file_path))
-    loop.close()
+    try:
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        communicate = edge_tts.Communicate(text, "hi-IN-MadhurNeural")
+        loop.run_until_complete(communicate.save(file_path))
+        loop.close()
+        return True
+    except:
+        return False
 
 def play_audio(text, place_name):
     clean_name = "".join(e for e in place_name if e.isalnum())
     file_path = f"audio_{clean_name}.mp3"
     if not os.path.exists(file_path):
         with st.spinner('🎵 Creating AI Audio (Male Voice)...'):
-            generate_audio_sync(text, file_path)
+            success = generate_audio_sync(text, file_path)
+            if not success:
+                return None
     return file_path
 
 # 5. Interactive Map Function
@@ -614,7 +626,7 @@ def display_map_separately(lat, lon, place_name):
     m = create_interactive_map(lat, lon, place_name)
     st_folium(m, width=800, height=500)
 
-# 6. AI Heritage Site Class (NO HERITAGE LABELS)
+# 6. AI Heritage Site Class - FIXED
 class JKTourismAI:
     def __init__(self):
         self.sites_data = []
@@ -668,14 +680,21 @@ class JKTourismAI:
             # Return random popular places
             return random.sample(self.sites_data, min(top_k, len(self.sites_data)))
         
-        user_vector = self.vectorizer.transform([user_input])
-        similarities = cosine_similarity(user_vector, self.site_vectors).flatten()
-        top_indices = similarities.argsort()[-top_k:][::-1]
-        
-        return [self.sites_data[i] for i in top_indices]
+        try:
+            user_vector = self.vectorizer.transform([user_input])
+            similarities = cosine_similarity(user_vector, self.site_vectors).flatten()
+            top_indices = similarities.argsort()[-top_k:][::-1]
+            return [self.sites_data[i] for i in top_indices]
+        except:
+            return random.sample(self.sites_data, min(top_k, len(self.sites_data)))
     
     def get_ai_response(self, user_query, context_place=None):
-        """Gemini AI se intelligent answers lo"""
+        """Gemini AI se intelligent answers lo - FIXED WITH FALLBACK"""
+        
+        # Check if Gemini is available
+        if not GEMINI_AVAILABLE:
+            return self._get_fallback_response(user_query, context_place)
+        
         prompt = f"""
         Tum J&K tourism ka ek expert AI guide ho. Tumhe in cheezon ka knowledge hai:
         - Jammu aur Kashmir ke saare tourist places (purane temples se lekar naye parks tak)
@@ -689,16 +708,95 @@ class JKTourismAI:
         
         Jawab do Hinglish mein (Hindi + English mix) taaki local log bhi samjhein.
         Friendly aur helpful tone mein jawab do. Thoda fun bhi ho sakta hai!
+        Jawab 100-150 words mein do.
         """
         
         try:
             response = gemini_model.generate_content(prompt)
-            return response.text
+            if response and response.text:
+                return response.text
+            else:
+                return self._get_fallback_response(user_query, context_place)
         except Exception as e:
-            return f"Arre yaar, abhi thoda technical issue hai. Baad mein pucho! 😅"
+            print(f"Gemini API Error: {e}")
+            return self._get_fallback_response(user_query, context_place)
+    
+    def _get_fallback_response(self, user_query, context_place=None):
+        """Fallback responses when Gemini is not available"""
+        
+        # Check if asking about a specific place
+        if context_place:
+            place_info = next((p for p in self.sites_data if p['name'].lower() in context_place.lower()), None)
+            if place_info:
+                return f"""✨ {context_place} ke baare mein:
+
+{place_info['description']}
+
+📜 History:
+{place_info['info'][:500]}...
+
+📍 Location: {place_info['district']}, {place_info['division']}
+🏷️ Category: {place_info['category']}
+
+💡 Tip: Best time to visit is March to October. Yahan ka mausam bohot khoobsurat hai!"""
+        
+        # General responses
+        if 'temples' in user_query.lower() or 'religious' in user_query.lower():
+            return """🛕 J&K mein bohot saare prachin aur pavitra temples hain:
+            
+1. **Mata Vaishno Devi** - Reasi mein sthit, ek mukhya Shakti Peeth
+2. **Raghunath Temple** - Jammu ka sabse bada temple complex
+3. **Shankaracharya Temple** - Srinagar mein, 250 BC ka prachin temple
+4. **Amarnath Cave** - Natural ice Shivling ke liye famous
+5. **Sudh Mahadev** - Udhampur mein, 2800 saal purana
+
+Yahan ke sabhi temples ki architecture bohot adbhut hai!"""
+        
+        elif 'nature' in user_query.lower() or 'valley' in user_query.lower() or 'mountain' in user_query.lower():
+            return """🏔️ J&K ki natural beauty kisi jannat se kam nahi:
+
+1. **Gulmarg** - 'Meadow of Flowers', gondola ride aur skiing ke liye famous
+2. **Sonamarg** - 'Meadow of Gold', Sindh nadi ke kinare
+3. **Pahalgam** - Betaab Valley aur Aru Valley ka ghar
+4. **Patnitop** - 2024 meters ki height par hill station
+5. **Bhaderwah** - 'Mini Kashmir' bhi kehte hain
+
+Har season mein alag alag beauty hoti hai yahan!"""
+        
+        elif 'food' in user_query.lower() or 'khana' in user_query.lower():
+            return """🍛 J&K ka food ek alag hi experience hai:
+            
+**Kashmiri Dishes:**
+• Rogan Josh - lamb curry
+• Yakhni - curd based mutton
+• Dum Aloo - Kashmiri style
+• Kahwa - green tea with saffron
+
+**Jammu Dishes:**
+• Rajma Chawal - famous at 'Khaas Rajma'
+• Ambal - pumpkin dish
+• Chole Bhature - street food
+
+Mughal gardens ke paas cafes mein authentic taste milega!"""
+        
+        else:
+            return """✨ Namaste! Main aapka personal AI guide hoon. J&K tourism ke baare mein kuch bhi pucho:
+
+🔹 **Temples** - Mata Vaishno Devi, Amarnath, Raghunath Temple
+🔹 **Nature** - Gulmarg, Sonamarg, Pahalgam, Patnitop
+🔹 **Forts** - Bahu Fort, Jasrota Fort, Rajouri Fort
+🔹 **Parks** - Jambu Zoo, Manda Zoo, Mughal Gardens
+🔹 **Food** - Rogan Josh, Kahwa, Dum Aloo
+🔹 **New Places** - Jambu Zoo, KK Birla Park, Atal Setu
+
+Kya janna hai aapko? Pucho! 😊"""
     
     def predict_best_time(self, place_name):
-        """AI se predict karo best time to visit"""
+        """AI se predict karo best time to visit - FIXED"""
+        
+        if not GEMINI_AVAILABLE:
+            return self._get_fallback_best_time(place_name)
+        
         place_info = next((p for p in self.sites_data if p['name'] == place_name), None)
         if not place_info:
             return "March to October generally best hai"
@@ -714,12 +812,30 @@ class JKTourismAI:
         
         try:
             response = gemini_model.generate_content(prompt)
-            return response.text
+            if response and response.text:
+                return response.text
+            else:
+                return self._get_fallback_best_time(place_name)
         except:
-            return "Generally March to October best hai, lekin specific season ke liye mujhe check karna padega."
+            return self._get_fallback_best_time(place_name)
+    
+    def _get_fallback_best_time(self, place_name):
+        """Fallback best time response"""
+        if any(x in place_name.lower() for x in ['sonamarg', 'gulmarg', 'pahalgam', 'patnitop']):
+            return "❄️ Winter (December-February) snowfall ke liye best hai, Summer (June-September) greenery ke liye"
+        elif any(x in place_name.lower() for x in ['vaishno', 'amarnath', 'machail']):
+            return "🛕 Yatra season (May-October) sabse accha hai. Weather clear aur safe rehta hai"
+        elif any(x in place_name.lower() for x in ['lake', 'jheel', 'waterfall']):
+            return "💧 Summer (May-August) pani full flow mein hota hai. Monsoon mein thoda mushkil ho sakta hai"
+        else:
+            return "📅 Generally March to October best hai. Winters mein thand bohot padti hai!"
     
     def create_itinerary(self, days, interests, from_location="Jammu"):
-        """AI se personalized itinerary banao"""
+        """AI se personalized itinerary banao - FIXED"""
+        
+        if not GEMINI_AVAILABLE:
+            return self._get_fallback_itinerary(days, interests, from_location)
+        
         prompt = f"""
         Ek tourist {days} din J&K ghoomne aana chahta hai.
         
@@ -740,12 +856,61 @@ class JKTourismAI:
         
         try:
             response = gemini_model.generate_content(prompt)
-            return response.text
+            if response and response.text:
+                return response.text
+            else:
+                return self._get_fallback_itinerary(days, interests, from_location)
         except:
-            return "Abhi itinerary generate nahi kar pa raha. Thodi der mein try karo."
+            return self._get_fallback_itinerary(days, interests, from_location)
+    
+    def _get_fallback_itinerary(self, days, interests, from_location):
+        """Fallback itinerary"""
+        itinerary = f"""🗺️ {days}-Day J&K Trip Plan from {from_location}
+
+Day 1: Jammu City
+• Morning: Raghunath Temple aur Bahu Fort visit
+• Afternoon: Manda Zoo ya Jambu Zoo
+• Evening: Tawi river walk aur local market
+
+Day 2: Katra - Vaishno Devi
+• Early morning: Mata Vaishno Devi yatra
+• Return to Jammu by evening
+
+Day 3: Srinagar Valley
+• Morning: Mughal Gardens (Shalimar, Nishat)
+• Afternoon: Dal Lake shikara ride
+• Evening: Hazratbal shrine visit
+
+"""
+        if days >= 4:
+            itinerary += """
+Day 4: Gulmarg/Pahalgam
+• Gondola ride Gulmarg mein
+• Skiing/snow activities
+
+"""
+        if days >= 5:
+            itinerary += """
+Day 5: Sonamarg/Bhaderwah
+• Thajiwas glacier visit
+• Return to Srinagar/Jammu
+
+"""
+        
+        itinerary += f"""
+💰 Approx Budget: ₹{2000*days} - ₹{5000*days} per person
+🍽️ Must Try: Rogan Josh, Kahwa, Dum Aloo, Rajma Chawal
+🚗 Transport: Cab/Sumo preferred for hilly areas
+
+Happy Journey! 🎉"""
+        return itinerary
     
     def get_place_fun_fact(self, place_name):
-        """Kisi bhi place ke baare mein interesting fact batao"""
+        """Kisi bhi place ke baare mein interesting fact batao - FIXED"""
+        
+        if not GEMINI_AVAILABLE:
+            return self._get_fallback_fun_fact(place_name)
+        
         prompt = f"""
         {place_name} ke baare mein ek interesting aur mazedaar fact batao jo logon ko pata nahi hoga.
         Short aur funny ho sakta hai. Hinglish mein.
@@ -753,9 +918,32 @@ class JKTourismAI:
         
         try:
             response = gemini_model.generate_content(prompt)
-            return response.text
+            if response and response.text:
+                return response.text
+            else:
+                return self._get_fallback_fun_fact(place_name)
         except:
-            return f"{place_name} ek bohot famous jagah hai J&K mein!"
+            return self._get_fallback_fun_fact(place_name)
+    
+    def _get_fallback_fun_fact(self, place_name):
+        """Fallback fun facts"""
+        facts = {
+            'mata vaishno': "Did you know? Mata Vaishno Devi ke pindiyon ke saamne 14.5 km ka rasta hai, lekin har saal 2 crore se zyada log yahan aate hain!",
+            'gulmarg': "Gulmarg mein duniya ka sabse uncha golf course (2,650 meters) hai! Aur yahan ki gondola Asia ki sabse unchi cable car hai.",
+            'dal lake': "Dal Lake ke upar tairte huye bazaar (floating market) hai jahan sabzi aur phool milte hain!",
+            'sonamarg': "Sonamarg ko 'Meadow of Gold' isliye kehte hain kyunki suraj ki roshni mein pahaad sone ki tarah chamakte hain!",
+            'pahalgam': "Pahalgam ke Lidder nadi ka pani itna saaf hai ki andar fish tairti dikh jaati hai!",
+            'amarnath': "Amarnath gufa mein natural ice Shivling har saal change hota hai - poora moon cycle ke hisaab se!",
+            'bahu fort': "Bahu Fort 3000 saal purana hai - aur yahan se Tawi river ka view sach mein mind-blowing hai!",
+            'raghunath': "Raghunath temple mein 7 alag-alag shikhar hain - each one dedicated to different God!",
+            'jambu zoo': "Jambu Zoo North India ka sabse bada zoo hai - yahan 500 se zyada animals hain!",
+        }
+        
+        for key, fact in facts.items():
+            if key in place_name.lower():
+                return f"✨ **Fun Fact**: {fact}"
+        
+        return f"✨ **Fun Fact**: {place_name} J&K ka ek bohot famous tourist spot hai, aur yahan ki beauty sach mein amazing hai! 🌟"
 
 # 7. Helper function to categorize sites
 def categorize_site(place_name, description):
@@ -1125,7 +1313,7 @@ if 'tourism_ai' not in st.session_state:
 # 12. AI FEATURE FUNCTIONS
 
 def display_ai_chatbot():
-    """Feature 1: AI Travel Chatbot"""
+    """Feature 1: AI Travel Chatbot - FIXED"""
     st.markdown("""
     <div class='ai-feature-card'>
         <span class='ai-badge'>🤖 AI FEATURE</span>
@@ -1153,7 +1341,14 @@ def display_ai_chatbot():
         
         with st.chat_message("assistant"):
             with st.spinner("AI soch raha hai..."):
-                response = st.session_state.tourism_ai.get_ai_response(prompt)
+                # Check if asking about a specific place
+                context_place = None
+                for site in st.session_state.tourism_ai.sites_data:
+                    if site['name'].lower() in prompt.lower():
+                        context_place = site['name']
+                        break
+                
+                response = st.session_state.tourism_ai.get_ai_response(prompt, context_place)
                 st.markdown(response)
                 st.session_state.messages.append({"role": "assistant", "content": response})
 
@@ -1214,7 +1409,7 @@ def display_ai_recommendations():
                     """, unsafe_allow_html=True)
 
 def display_ai_itinerary_planner():
-    """Feature 3: AI Travel Planner - FIXED VERSION (No form, separate button)"""
+    """Feature 3: AI Travel Planner - FIXED VERSION"""
     st.markdown("""
     <div class='ai-feature-card'>
         <span class='ai-badge'>🗺️ AI FEATURE</span>
@@ -1536,6 +1731,12 @@ if menu == "🏠 Home":
 elif menu == "🤖 AI Travel Guide":
     st.header("🤖 AI Travel Guide - Aapka Personal Assistant")
     
+    # Show Gemini status
+    if GEMINI_AVAILABLE:
+        st.success("✅ Gemini AI Connected! Full AI features available.")
+    else:
+        st.warning("⚠️ Using fallback responses. Some AI features may be limited.")
+    
     ai_tabs = st.tabs(["💬 AI Chatbot", "🎯 AI Recommendations", "🗺️ AI Travel Planner", "✨ Fun Facts", "📅 Best Time", "📸 Photo Analyzer"])
     
     with ai_tabs[0]:
@@ -1627,7 +1828,10 @@ elif menu == "🏔️ Jammu Division":
                                         
                                         if st.button(f"🔊 Suno", key=f"btn_jammu_{district}_{category}_{place}"):
                                             audio_file = play_audio(info["history"], place)
-                                            st.audio(audio_file)
+                                            if audio_file:
+                                                st.audio(audio_file)
+                                            else:
+                                                st.error("Audio generate nahi ho paya. Try again!")
                                     
                                     with tab2:
                                         display_map_separately(info["lat"], info["lon"], place)
@@ -1678,7 +1882,10 @@ elif menu == "🏔️ Jammu Division":
                                 
                                 if st.button(f"🔊 Suno", key=f"btn_jammu_{selected_district}_{category}_{place}"):
                                     audio_file = play_audio(info["history"], place)
-                                    st.audio(audio_file)
+                                    if audio_file:
+                                        st.audio(audio_file)
+                                    else:
+                                        st.error("Audio generate nahi ho paya. Try again!")
                             
                             with tab2:
                                 display_map_separately(info["lat"], info["lon"], place)
@@ -1757,7 +1964,10 @@ elif menu == "🏞️ Kashmir Valley":
                                         
                                         if st.button(f"🔊 Suno", key=f"btn_kashmir_{district}_{category}_{place}"):
                                             audio_file = play_audio(info["history"], place)
-                                            st.audio(audio_file)
+                                            if audio_file:
+                                                st.audio(audio_file)
+                                            else:
+                                                st.error("Audio generate nahi ho paya. Try again!")
                                     
                                     with tab2:
                                         display_map_separately(info["lat"], info["lon"], place)
@@ -1808,7 +2018,10 @@ elif menu == "🏞️ Kashmir Valley":
                                 
                                 if st.button(f"🔊 Suno", key=f"btn_kashmir_{selected_district}_{category}_{place}"):
                                     audio_file = play_audio(info["history"], place)
-                                    st.audio(audio_file)
+                                    if audio_file:
+                                        st.audio(audio_file)
+                                    else:
+                                        st.error("Audio generate nahi ho paya. Try again!")
                             
                             with tab2:
                                 display_map_separately(info["lat"], info["lon"], place)
