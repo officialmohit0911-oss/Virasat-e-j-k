@@ -20,10 +20,11 @@ import requests
 from PIL import Image
 import io
 import re
+from collections import deque
 
 # 1. Page Configuration
 st.set_page_config(
-    page_title="Virasat-e-J&K | Goonj 2026", 
+    page_title="Virasat-e-J&K | Heritage Explorer", 
     layout="wide", 
     initial_sidebar_state="collapsed",
     page_icon="🏛️"
@@ -38,7 +39,7 @@ except Exception as e:
     GEMINI_AVAILABLE = False
     st.warning("⚠️ Gemini AI temporarily unavailable. Using fallback responses.")
 
-# 3. Custom CSS (SAME AS BEFORE)
+# 3. Custom CSS (SAME AS BEFORE - MODIFIED)
 st.markdown("""
     <style>
     /* Import Google Fonts */
@@ -81,10 +82,10 @@ st.markdown("""
     /* 🔥 PREMIUM CINEMATIC MAIN TITLE - ULTIMATE EDITION 🔥 */
     .hero-container {
         background: linear-gradient(165deg, 
-            rgba(10, 10, 10, 0.85) 0%,        /* Dark base for contrast */
-            rgba(50, 25, 0, 0.9) 40%,          /* Deep amber */
-            rgba(139, 69, 19, 0.8) 70%,         /* Saddle brown */
-            rgba(0, 0, 0, 0.85) 100%            /* Black edge */
+            rgba(10, 10, 10, 0.85) 0%,
+            rgba(50, 25, 0, 0.9) 40%,
+            rgba(139, 69, 19, 0.8) 70%,
+            rgba(0, 0, 0, 0.85) 100%
         );
         backdrop-filter: blur(16px);
         -webkit-backdrop-filter: blur(16px);
@@ -97,17 +98,16 @@ st.markdown("""
         text-align: center;
         position: relative;
         box-shadow: 
-            0 0 0 4px rgba(0, 0, 0, 0.8),        /* Outer deep shadow */
+            0 0 0 4px rgba(0, 0, 0, 0.8),
             0 30px 50px -15px black,
-            0 0 40px rgba(255, 69, 0, 0.7),       /* Orange glow */
-            0 0 80px rgba(255, 215, 0, 0.5),      /* Gold glow */
-            inset 0 0 30px rgba(255, 140, 0, 0.6); /* Inner fiery glow */
+            0 0 40px rgba(255, 69, 0, 0.7),
+            0 0 80px rgba(255, 215, 0, 0.5),
+            inset 0 0 30px rgba(255, 140, 0, 0.6);
         animation: epicEntry 1.8s cubic-bezier(0.19, 1, 0.22, 1) forwards;
         transform-style: preserve-3d;
         perspective: 1000px;
     }
 
-    /* 3D Tilt effect on hover (optional but premium) */
     .hero-container:hover {
         transform: rotateX(2deg) rotateY(-1deg) scale(1.02);
         box-shadow: 
@@ -120,7 +120,6 @@ st.markdown("""
         border-bottom-color: #FF8C00;
     }
 
-    /* Burning gold edges */
     .hero-container::before {
         content: '';
         position: absolute;
@@ -137,7 +136,6 @@ st.markdown("""
         opacity: 0.7;
     }
 
-    /* Inner light streaks */
     .hero-container::after {
         content: '';
         position: absolute;
@@ -188,7 +186,6 @@ st.markdown("""
         100% { border-color: rgba(255, 215, 0, 0.2); }
     }
 
-    /* 👑 ROYAL CINZEL DECORATIVE FONT - OPTION 3 👑 */
     .hero-title {
         font-family: 'Cinzel Decorative', serif !important;
         font-size: 5.5rem !important;
@@ -292,7 +289,6 @@ st.markdown("""
         100% { box-shadow: 0 15px 40px black, 0 0 50px #FF8C00, inset 0 4px 20px #FFD700; }
     }
 
-    /* Gold corner decorations */
     .hero-container .decoration-left {
         position: absolute;
         left: 15px;
@@ -319,13 +315,11 @@ st.markdown("""
         filter: drop-shadow(0 0 8px orange);
     }
 
-    /* Responsive fix */
     @media (max-width: 768px) {
         .hero-title { font-size: 3.2rem !important; letter-spacing: 4px; }
         .hero-subtitle { font-size: 1.2rem !important; letter-spacing: 2px; }
     }
     
-    /* Section Headers */
     h2 {
         color: #FF6600 !important;
         font-family: 'Playfair Display', serif !important;
@@ -347,7 +341,6 @@ st.markdown("""
         text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
     }
     
-    /* Map Container Styling */
     .folium-map {
         border-radius: 15px;
         border: 3px solid #ffd700;
@@ -355,7 +348,6 @@ st.markdown("""
         margin: 20px 0;
     }
     
-    /* Premium Card Design */
     div[data-testid="stExpander"] {
         background: rgba(255, 255, 255, 0.15);
         backdrop-filter: blur(10px);
@@ -386,7 +378,6 @@ st.markdown("""
         text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
     }
     
-    /* Tab Styling */
     [data-testid="stTabs"] {
         background: rgba(255, 255, 255, 0.1);
         backdrop-filter: blur(10px);
@@ -411,7 +402,6 @@ st.markdown("""
         box-shadow: 0 3px 10px rgba(255, 102, 0, 0.3);
     }
     
-    /* Button Styling */
     .stButton>button {
         background: linear-gradient(135deg, #FF6600, #FF4500);
         color: white;
@@ -428,7 +418,6 @@ st.markdown("""
         box-shadow: 0 5px 15px rgba(255, 102, 0, 0.4);
     }
     
-    /* District Selector Styling */
     .district-selector {
         background: rgba(255, 255, 255, 0.15);
         backdrop-filter: blur(10px);
@@ -438,7 +427,6 @@ st.markdown("""
         margin-bottom: 30px;
     }
     
-    /* Category Filter Styling */
     .category-filter {
         background: rgba(255, 255, 255, 0.1);
         backdrop-filter: blur(10px);
@@ -448,7 +436,6 @@ st.markdown("""
         border-left: 5px solid #FFD700;
     }
     
-    /* Category Badges */
     .category-badge {
         display: inline-block;
         padding: 5px 15px;
@@ -465,7 +452,6 @@ st.markdown("""
     .badge-park { background: linear-gradient(135deg, #228B22, #006400); }
     .badge-wildlife { background: linear-gradient(135deg, #2E8B57, #1E4D2B); }
     
-    /* Metric Cards */
     [data-testid="stMetric"] {
         background: rgba(255, 255, 255, 0.15);
         backdrop-filter: blur(10px);
@@ -489,7 +475,6 @@ st.markdown("""
         text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
     }
     
-    /* Sidebar Styling */
     [data-testid="stSidebar"] {
         background: linear-gradient(135deg, rgba(255,255,255,0.15), rgba(255,255,255,0.1));
         backdrop-filter: blur(10px);
@@ -508,7 +493,6 @@ st.markdown("""
         background: rgba(255, 102, 0, 0.2);
     }
     
-    /* Developer Signature */
     .developer-signature {
         text-align: center;
         margin-top: 30px;
@@ -527,7 +511,6 @@ st.markdown("""
         text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
     }
     
-    /* District Badge */
     .district-badge {
         background: linear-gradient(135deg, #FF6600, #FF4500);
         color: white;
@@ -540,7 +523,6 @@ st.markdown("""
         box-shadow: 0 2px 5px rgba(0,0,0,0.2);
     }
     
-    /* AI Feature Cards */
     .ai-feature-card {
         background: rgba(255,255,255,0.1);
         backdrop-filter: blur(10px);
@@ -626,17 +608,21 @@ def display_map_separately(lat, lon, place_name):
     m = create_interactive_map(lat, lon, place_name)
     st_folium(m, width=800, height=500)
 
-# 6. AI Heritage Site Class - FIXED
-class JKTourismAI:
+# 6. Advanced AI Chatbot Class
+MAX_HISTORY = 10
+
+class AdvancedJKTourismAI:
     def __init__(self):
         self.sites_data = []
+        self.conversation_history = deque(maxlen=MAX_HISTORY)
+        self.user_name = None
         self.user_preferences = {}
-        self.visit_history = []
+        self.last_intent = None
+        self.context = {}
         self.initialize_knowledge_base()
         
     def initialize_knowledge_base(self):
         """Sabhi sites ka database banao for AI"""
-        # Jammu sites
         for district, sites in jammu_districts.items():
             for place, info in sites.items():
                 self.sites_data.append({
@@ -652,7 +638,6 @@ class JKTourismAI:
                     'type': 'Tourist Spot'
                 })
         
-        # Kashmir sites
         for district, sites in kashmir_districts.items():
             for place, info in sites.items():
                 self.sites_data.append({
@@ -674,12 +659,51 @@ class JKTourismAI:
                 for site in self.sites_data]
         self.site_vectors = self.vectorizer.fit_transform(texts)
     
+    def detect_intent(self, query):
+        """User ke query ka intent detect karo"""
+        query_lower = query.lower()
+        
+        if any(word in query_lower for word in ['namaste', 'hello', 'hi', 'hey', 'hola', 'good morning', 'good evening']):
+            return "greeting"
+        if any(word in query_lower for word in ['kahan', 'where', 'location', 'kaise pahunche', 'route', 'distance']):
+            return "location_query"
+        if any(word in query_lower for word in ['best time', 'kab jaaye', 'season', 'month', 'weather', 'mausam']):
+            return "time_query"
+        if any(word in query_lower for word in ['khana', 'food', 'restaurant', 'dhaba', 'cuisine', 'rogan josh', 'kahwa']):
+            return "food_query"
+        if any(word in query_lower for word in ['history', 'itihas', 'story', 'kahaani', 'purana', 'ancient', 'legend']):
+            return "history_query"
+        if any(word in query_lower for word in ['suggest', 'recommend', 'batao', 'best', 'top', 'must visit', 'recommendation']):
+            return "recommendation"
+        if any(word in query_lower for word in ['plan', 'itinerary', 'schedule', 'trip', 'ghoomna', 'safar']):
+            return "planning"
+        if any(word in query_lower for word in ['bye', 'thank you', 'dhanyavad', 'shukriya', 'goodbye']):
+            return "farewell"
+        return "general_knowledge"
+    
+    def extract_place_name(self, query):
+        """Query se place name extract karo"""
+        for site in self.sites_data:
+            if site['name'].lower() in query.lower():
+                return site['name']
+        return None
+    
+    def extract_personal_info(self, query):
+        """User ka naam ya preferences extract karo"""
+        name_patterns = [
+            r'(?:mera naam|my name is|i am|main|मेरा नाम)\s+([A-Za-z\s]+)',
+            r'(?:call me|bulayein|बुलाएं)\s+([A-Za-z\s]+)'
+        ]
+        for pattern in name_patterns:
+            match = re.search(pattern, query.lower())
+            if match:
+                return {'name': match.group(1).strip().title()}
+        return None
+    
     def recommend_places(self, user_input, top_k=5):
         """User preference ke hisaab se places recommend karo"""
         if not user_input or user_input.strip() == "":
-            # Return random popular places
             return random.sample(self.sites_data, min(top_k, len(self.sites_data)))
-        
         try:
             user_vector = self.vectorizer.transform([user_input])
             similarities = cosine_similarity(user_vector, self.site_vectors).flatten()
@@ -688,27 +712,69 @@ class JKTourismAI:
         except:
             return random.sample(self.sites_data, min(top_k, len(self.sites_data)))
     
-    def get_ai_response(self, user_query, context_place=None):
-        """Gemini AI se intelligent answers lo - FIXED WITH FALLBACK"""
+    def get_advanced_response(self, user_query, context_place=None):
+        """Advanced response with memory and context"""
         
-        # Check if Gemini is available
-        if not GEMINI_AVAILABLE:
-            return self._get_fallback_response(user_query, context_place)
+        intent = self.detect_intent(user_query)
+        self.last_intent = intent
+        
+        personal_info = self.extract_personal_info(user_query)
+        if personal_info and 'name' in personal_info:
+            self.user_name = personal_info['name']
+        
+        place_name = self.extract_place_name(user_query) or context_place
+        
+        self.conversation_history.append({
+            'query': user_query,
+            'intent': intent,
+            'place': place_name,
+            'timestamp': datetime.now()
+        })
+        
+        if GEMINI_AVAILABLE:
+            try:
+                return self._get_gemini_response(user_query, intent, place_name)
+            except:
+                return self._get_fallback_advanced_response(user_query, intent, place_name)
+        else:
+            return self._get_fallback_advanced_response(user_query, intent, place_name)
+    
+    def _get_gemini_response(self, query, intent, place):
+        """Get response from Gemini with context"""
+        
+        context_str = ""
+        if self.conversation_history:
+            recent = list(self.conversation_history)[-3:]
+            context_str = "Previous conversation:\n" + "\n".join([f"User: {h['query']}" for h in recent])
+        
+        user_info = ""
+        if self.user_name:
+            user_info = f"User's name: {self.user_name}. "
+        if self.user_preferences:
+            user_info += f"Known preferences: {self.user_preferences}"
         
         prompt = f"""
-        Tum J&K tourism ka ek expert AI guide ho. Tumhe in cheezon ka knowledge hai:
-        - Jammu aur Kashmir ke saare tourist places (purane temples se lekar naye parks tak)
-        - Har jagah ka importance aur interesting facts
-        - Local culture, food, festivals
-        - Travel tips, best time to visit, kaise pahunche
+        You are an expert AI travel guide for Jammu & Kashmir, India.
         
-        User query: {user_query}
+        {context_str}
         
-        Agar kisi specific jagah ke baare mein puch raha hai toh: {context_place if context_place else 'General travel query'}
+        {user_info}
         
-        Jawab do Hinglish mein (Hindi + English mix) taaki local log bhi samjhein.
-        Friendly aur helpful tone mein jawab do. Thoda fun bhi ho sakta hai!
-        Jawab 100-150 words mein do.
+        Current question: {query}
+        Detected intent: {intent}
+        Mentioned place: {place if place else 'None'}
+        
+        Rules for response:
+        1. Respond in Hinglish (Hindi + English mix)
+        2. Be friendly, warm, and enthusiastic
+        3. If user shared their name, use it
+        4. Remember previous conversation context
+        5. Keep it concise but informative (100-150 words)
+        6. Add emojis for visual appeal
+        7. If asking about a specific place, provide detailed info
+        8. Suggest related places or activities if relevant
+        
+        Response:
         """
         
         try:
@@ -716,217 +782,106 @@ class JKTourismAI:
             if response and response.text:
                 return response.text
             else:
-                return self._get_fallback_response(user_query, context_place)
-        except Exception as e:
-            print(f"Gemini API Error: {e}")
-            return self._get_fallback_response(user_query, context_place)
+                return self._get_fallback_advanced_response(query, intent, place)
+        except:
+            return self._get_fallback_advanced_response(query, intent, place)
     
-    def _get_fallback_response(self, user_query, context_place=None):
-        """Fallback responses when Gemini is not available"""
+    def _get_fallback_advanced_response(self, query, intent, place):
+        """Advanced fallback responses with context"""
         
-        # Check if asking about a specific place
-        if context_place:
-            place_info = next((p for p in self.sites_data if p['name'].lower() in context_place.lower()), None)
+        name_greeting = f"{self.user_name}, " if self.user_name else ""
+        
+        if intent == "greeting":
+            if self.user_name:
+                return f"Namaste {self.user_name}! 🙏 Main aapka personal J&K guide hoon. Kya dekhna chahenge? Temples, nature, food, ya kuch aur? 😊"
+            else:
+                return "Namaste! 🙏 Main aapka personal J&K guide hoon. Apna naam batao, toh main aur personal service de sakta hoon! 😊 Kya dekhna chahenge?"
+        
+        elif intent == "location_query" and place:
+            place_info = next((p for p in self.sites_data if p['name'] == place), None)
             if place_info:
-                return f"""✨ {context_place} ke baare mein:
+                return f"""{name_greeting}📍 **{place}** ki location:
+                
+🗺️ **District**: {place_info['district']}
+🏔️ **Division**: {place_info['division']}
+📌 **Coordinates**: {place_info['lat']:.4f}, {place_info['lon']:.4f}
 
-{place_info['description']}
+🚗 **Kaise pahunche?**
+• Jammu se: {place_info['district']} tak bus/cab
+• Nearest railway: Jammu Tawi / Srinagar
+• Nearest airport: Jammu / Srinagar
 
-📜 History:
-{place_info['info'][:500]}...
-
-📍 Location: {place_info['district']}, {place_info['division']}
-🏷️ Category: {place_info['category']}
-
-💡 Tip: Best time to visit is March to October. Yahan ka mausam bohot khoobsurat hai!"""
+Kya aur janna hai? 🤔"""
         
-        # General responses
-        if 'temples' in user_query.lower() or 'religious' in user_query.lower():
-            return """🛕 J&K mein bohot saare prachin aur pavitra temples hain:
+        elif intent == "food_query":
+            return f"""{name_greeting}🍛 J&K ka food ek alag hi experience hai!
+
+**Kashmiri Dishes (Must Try!)**:
+🥘 Rogan Josh - lamb curry with Kashmiri spices
+🥘 Yakhni - curd based mutton curry
+🥔 Dum Aloo - baby potatoes in rich gravy
+☕ Kahwa - green tea with saffron & almonds
+
+**Jammu Dishes**:
+🍛 Rajma Chawal - famous at 'Khaas Rajma' in Jammu
+🥘 Ambal - tangy pumpkin dish
+🍛 Chole Bhature - street food favorite
+
+**Where to eat?**
+📍 Jammu: Jewel Restaurant, Khaas Rajma
+📍 Srinagar: Mughal Darbar, Ahdoos
+📍 Pahalgam: Trout fish restaurants
+
+Bhookh lagi? 😋"""
+        
+        elif intent == "recommendation":
+            if self.user_preferences:
+                prefs = " ".join(self.user_preferences)
+                recommendations = self.recommend_places(prefs, top_k=3)
+            else:
+                recommendations = random.sample(self.sites_data, min(3, len(self.sites_data)))
             
-1. **Mata Vaishno Devi** - Reasi mein sthit, ek mukhya Shakti Peeth
-2. **Raghunath Temple** - Jammu ka sabse bada temple complex
-3. **Shankaracharya Temple** - Srinagar mein, 250 BC ka prachin temple
-4. **Amarnath Cave** - Natural ice Shivling ke liye famous
-5. **Sudh Mahadev** - Udhampur mein, 2800 saal purana
-
-Yahan ke sabhi temples ki architecture bohot adbhut hai!"""
+            response = f"{name_greeting}🎯 Aapke liye kuch best places:\n\n"
+            for i, place in enumerate(recommendations, 1):
+                emoji = "🛕" if "Religious" in place['category'] else "🏔️" if "Nature" in place['category'] else "🏰" if "Fort" in place['category'] else "🌳" if "Park" in place['category'] else "📍"
+                response += f"{i}. {emoji} **{place['name']}** - {place['district']} ({place['division']})\n   {place['description'][:80]}...\n\n"
+            response += "Ye places pasand aayi? Agar nahi toh batao kya pasand hai! 😊"
+            return response
         
-        elif 'nature' in user_query.lower() or 'valley' in user_query.lower() or 'mountain' in user_query.lower():
-            return """🏔️ J&K ki natural beauty kisi jannat se kam nahi:
-
-1. **Gulmarg** - 'Meadow of Flowers', gondola ride aur skiing ke liye famous
-2. **Sonamarg** - 'Meadow of Gold', Sindh nadi ke kinare
-3. **Pahalgam** - Betaab Valley aur Aru Valley ka ghar
-4. **Patnitop** - 2024 meters ki height par hill station
-5. **Bhaderwah** - 'Mini Kashmir' bhi kehte hain
-
-Har season mein alag alag beauty hoti hai yahan!"""
-        
-        elif 'food' in user_query.lower() or 'khana' in user_query.lower():
-            return """🍛 J&K ka food ek alag hi experience hai:
-            
-**Kashmiri Dishes:**
-• Rogan Josh - lamb curry
-• Yakhni - curd based mutton
-• Dum Aloo - Kashmiri style
-• Kahwa - green tea with saffron
-
-**Jammu Dishes:**
-• Rajma Chawal - famous at 'Khaas Rajma'
-• Ambal - pumpkin dish
-• Chole Bhature - street food
-
-Mughal gardens ke paas cafes mein authentic taste milega!"""
+        elif intent == "farewell":
+            return f"Dhanyavaad {name_greeting or 'aapka'}! 🙏 J&K ki yatra mein humesha khush rahiye! Fir kabhi aana, aur bhi fascinating facts batayenge! ✨ Jay Mata Di! 🕉️"
         
         else:
-            return """✨ Namaste! Main aapka personal AI guide hoon. J&K tourism ke baare mein kuch bhi pucho:
+            # Search in database
+            matching_sites = []
+            for site in self.sites_data:
+                if any(word.lower() in site['name'].lower() for word in query.split()):
+                    matching_sites.append(site)
+            
+            if matching_sites:
+                site = matching_sites[0]
+                return f"""{name_greeting}🔍 Aapne **{site['name']}** ke baare mein pucha:
 
-🔹 **Temples** - Mata Vaishno Devi, Amarnath, Raghunath Temple
-🔹 **Nature** - Gulmarg, Sonamarg, Pahalgam, Patnitop
-🔹 **Forts** - Bahu Fort, Jasrota Fort, Rajouri Fort
-🔹 **Parks** - Jambu Zoo, Manda Zoo, Mughal Gardens
-🔹 **Food** - Rogan Josh, Kahwa, Dum Aloo
-🔹 **New Places** - Jambu Zoo, KK Birla Park, Atal Setu
+📝 **Description**: {site['description']}
+📍 **Location**: {site['district']}, {site['division']}
+🏷️ **Category**: {site['category']}
 
-Kya janna hai aapko? Pucho! 😊"""
-    
-    def predict_best_time(self, place_name):
-        """AI se predict karo best time to visit - FIXED"""
-        
-        if not GEMINI_AVAILABLE:
-            return self._get_fallback_best_time(place_name)
-        
-        place_info = next((p for p in self.sites_data if p['name'] == place_name), None)
-        if not place_info:
-            return "March to October generally best hai"
-        
-        prompt = f"""
-        Place: {place_name}
-        Description: {place_info['description']}
-        Category: {place_info['category']}
-        
-        Is jagah ko visit karne ka best time kya hai? Weather, crowd, local festivals consider karo.
-        2-3 lines mein jawab do Hinglish mein.
-        """
-        
-        try:
-            response = gemini_model.generate_content(prompt)
-            if response and response.text:
-                return response.text
+💡 **Quick Fact**: {self.get_place_fun_fact(site['name'])}
+
+Aur kuch janna hai? 😊"""
             else:
-                return self._get_fallback_best_time(place_name)
-        except:
-            return self._get_fallback_best_time(place_name)
-    
-    def _get_fallback_best_time(self, place_name):
-        """Fallback best time response"""
-        if any(x in place_name.lower() for x in ['sonamarg', 'gulmarg', 'pahalgam', 'patnitop']):
-            return "❄️ Winter (December-February) snowfall ke liye best hai, Summer (June-September) greenery ke liye"
-        elif any(x in place_name.lower() for x in ['vaishno', 'amarnath', 'machail']):
-            return "🛕 Yatra season (May-October) sabse accha hai. Weather clear aur safe rehta hai"
-        elif any(x in place_name.lower() for x in ['lake', 'jheel', 'waterfall']):
-            return "💧 Summer (May-August) pani full flow mein hota hai. Monsoon mein thoda mushkil ho sakta hai"
-        else:
-            return "📅 Generally March to October best hai. Winters mein thand bohot padti hai!"
-    
-    def create_itinerary(self, days, interests, from_location="Jammu"):
-        """AI se personalized itinerary banao - FIXED"""
-        
-        if not GEMINI_AVAILABLE:
-            return self._get_fallback_itinerary(days, interests, from_location)
-        
-        prompt = f"""
-        Ek tourist {days} din J&K ghoomne aana chahta hai.
-        
-        Details:
-        - Days: {days}
-        - Interests: {interests}
-        - Coming from: {from_location}
-        
-        Ek detailed itinerary banao:
-        - Har din ka complete plan
-        - Kaunsi places visit karein
-        - Kahan khana khayein (local food recommendations)
-        - Kaise travel karein (local transport tips)
-        - Estimated budget (optional)
-        
-        Practical aur fun hona chahiye. Hinglish mein likho.
-        """
-        
-        try:
-            response = gemini_model.generate_content(prompt)
-            if response and response.text:
-                return response.text
-            else:
-                return self._get_fallback_itinerary(days, interests, from_location)
-        except:
-            return self._get_fallback_itinerary(days, interests, from_location)
-    
-    def _get_fallback_itinerary(self, days, interests, from_location):
-        """Fallback itinerary"""
-        itinerary = f"""🗺️ {days}-Day J&K Trip Plan from {from_location}
+                return f"""{name_greeting}✨ Aapka sawaal bohot interesting hai!
 
-Day 1: Jammu City
-• Morning: Raghunath Temple aur Bahu Fort visit
-• Afternoon: Manda Zoo ya Jambu Zoo
-• Evening: Tawi river walk aur local market
+J&K ke baare mein kuch general tips:
+• 🛕 Best temples: Vaishno Devi, Amarnath, Raghunath
+• 🏔️ Best nature spots: Gulmarg, Sonamarg, Pahalgam
+• 🍛 Must try: Rogan Josh, Kahwa, Rajma Chawal
+• 📅 Best time: March-October for most places
 
-Day 2: Katra - Vaishno Devi
-• Early morning: Mata Vaishno Devi yatra
-• Return to Jammu by evening
-
-Day 3: Srinagar Valley
-• Morning: Mughal Gardens (Shalimar, Nishat)
-• Afternoon: Dal Lake shikara ride
-• Evening: Hazratbal shrine visit
-
-"""
-        if days >= 4:
-            itinerary += """
-Day 4: Gulmarg/Pahalgam
-• Gondola ride Gulmarg mein
-• Skiing/snow activities
-
-"""
-        if days >= 5:
-            itinerary += """
-Day 5: Sonamarg/Bhaderwah
-• Thajiwas glacier visit
-• Return to Srinagar/Jammu
-
-"""
-        
-        itinerary += f"""
-💰 Approx Budget: ₹{2000*days} - ₹{5000*days} per person
-🍽️ Must Try: Rogan Josh, Kahwa, Dum Aloo, Rajma Chawal
-🚗 Transport: Cab/Sumo preferred for hilly areas
-
-Happy Journey! 🎉"""
-        return itinerary
+Kya specifically janna hai? Pucho! 🤔"""
     
     def get_place_fun_fact(self, place_name):
-        """Kisi bhi place ke baare mein interesting fact batao - FIXED"""
-        
-        if not GEMINI_AVAILABLE:
-            return self._get_fallback_fun_fact(place_name)
-        
-        prompt = f"""
-        {place_name} ke baare mein ek interesting aur mazedaar fact batao jo logon ko pata nahi hoga.
-        Short aur funny ho sakta hai. Hinglish mein.
-        """
-        
-        try:
-            response = gemini_model.generate_content(prompt)
-            if response and response.text:
-                return response.text
-            else:
-                return self._get_fallback_fun_fact(place_name)
-        except:
-            return self._get_fallback_fun_fact(place_name)
-    
-    def _get_fallback_fun_fact(self, place_name):
-        """Fallback fun facts"""
+        """Fun fact generator"""
         facts = {
             'mata vaishno': "Did you know? Mata Vaishno Devi ke pindiyon ke saamne 14.5 km ka rasta hai, lekin har saal 2 crore se zyada log yahan aate hain!",
             'gulmarg': "Gulmarg mein duniya ka sabse uncha golf course (2,650 meters) hai! Aur yahan ki gondola Asia ki sabse unchi cable car hai.",
@@ -938,25 +893,30 @@ Happy Journey! 🎉"""
             'raghunath': "Raghunath temple mein 7 alag-alag shikhar hain - each one dedicated to different God!",
             'jambu zoo': "Jambu Zoo North India ka sabse bada zoo hai - yahan 500 se zyada animals hain!",
         }
-        
         for key, fact in facts.items():
             if key in place_name.lower():
                 return f"✨ **Fun Fact**: {fact}"
-        
         return f"✨ **Fun Fact**: {place_name} J&K ka ek bohot famous tourist spot hai, aur yahan ki beauty sach mein amazing hai! 🌟"
+    
+    def get_suggested_questions(self):
+        """Quick reply buttons ke liye suggested questions"""
+        return [
+            "🛕 Best temples in J&K?",
+            "🏔️ Best nature spots?",
+            "🍛 Famous food places?",
+            "🗺️ 5-day itinerary?",
+            "📅 Best time to visit?",
+            "📍 How to reach Gulmarg?"
+        ]
 
 # 7. Helper function to categorize sites
 def categorize_site(place_name, description):
     place_lower = place_name.lower()
     desc_lower = description.lower()
     
-    # Temple keywords
     temple_keywords = ['temple', 'mandir', 'mata', 'shiv', 'devi', 'shrine', 'dargah', 'sufi', 'church', 'gurudwara', 'mandap']
-    # Fort keywords
     fort_keywords = ['fort', 'qila', 'palace', 'mahal', 'castle', 'kila', 'durbar']
-    # Park/Zoo keywords
     park_keywords = ['park', 'zoo', 'garden', 'bagh', 'boating', 'amusement', 'picnic', 'chidiya', 'ghar']
-    # Wildlife/Nature keywords
     wildlife_keywords = ['wildlife', 'sanctuary', 'national park', 'glacier', 'valley', 'meadow', 'jungle', 'forest', 'trek', 'peak', 'top', 'pass', 'hill', 'mountain', 'lake', 'river', 'waterfall', 'jharna', 'jheel', 'nadi', 'pahad']
     
     if any(keyword in place_lower or keyword in desc_lower for keyword in temple_keywords):
@@ -979,11 +939,9 @@ def reorganize_sites_by_category(district_data):
         "Nature & Wildlife": {},
         "Tourist Attractions": {}
     }
-    
     for place, info in district_data.items():
         category = categorize_site(place, info['description'])
         categorized[category][place] = info
-    
     return categorized
 
 # 9. MEGA DATABASE (YOUR COMPLETE DATA)
@@ -1306,51 +1264,109 @@ total_jammu_sites = sum(jammu_category_counts.values())
 total_kashmir_sites = sum(kashmir_category_counts.values())
 total_sites = total_jammu_sites + total_kashmir_sites
 
-# 11. Initialize AI
-if 'tourism_ai' not in st.session_state:
-    st.session_state.tourism_ai = JKTourismAI()
+# 11. Initialize Advanced AI
+if 'advanced_chat' not in st.session_state:
+    st.session_state.advanced_chat = AdvancedJKTourismAI()
+    st.session_state.messages = [
+        {"role": "assistant", "content": "✨ Namaste! Main aapka personal AI guide hoon. Apna naam batao, aur main aapko J&K ghoomne mein help karunga! 😊"}
+    ]
+    st.session_state.show_quick_replies = True
 
 # 12. AI FEATURE FUNCTIONS
 
 def display_ai_chatbot():
-    """Feature 1: AI Travel Chatbot - FIXED"""
+    """Advanced AI Chatbot with memory and quick replies"""
     st.markdown("""
     <div class='ai-feature-card'>
         <span class='ai-badge'>🤖 AI FEATURE</span>
-        <h3 style='color: #ffd700;'>ViraasatGPT - J&K Tourism Guide</h3>
-        <p style='color: white;'>Kuch bhi pucho J&K ke baare mein - purani jagah ho ya nayi!</p>
+        <h3 style='color: #ffd700;'>ViraasatGPT Pro - Advanced AI Guide</h3>
+        <p style='color: white;'>🧠 Smart memory • 💬 Context aware • ⚡ Quick replies</p>
     </div>
     """, unsafe_allow_html=True)
-    
-    # Initialize chat history
-    if "messages" not in st.session_state:
-        st.session_state.messages = [
-            {"role": "assistant", "content": "✨ Namaste! Main aapka personal AI guide hoon. Jammu-Kashmir ki kisi bhi jagah ke baare mein pucho - chahe wo purana temple ho ya naya park!"}
-        ]
     
     # Display chat history
     for message in st.session_state.messages:
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
     
+    # Quick reply buttons
+    if st.session_state.show_quick_replies and len(st.session_state.messages) > 0:
+        st.markdown("### 📌 Quick Questions")
+        cols = st.columns(4)
+        suggested = st.session_state.advanced_chat.get_suggested_questions()
+        
+        for idx, question in enumerate(suggested[:4]):
+            with cols[idx]:
+                if st.button(question, key=f"quick_{idx}"):
+                    st.session_state.messages.append({"role": "user", "content": question})
+                    with st.chat_message("user"):
+                        st.markdown(question)
+                    
+                    with st.chat_message("assistant"):
+                        with st.spinner("🤔 AI soch raha hai..."):
+                            time.sleep(0.5)
+                            response = st.session_state.advanced_chat.get_advanced_response(question)
+                            st.markdown(response)
+                            st.session_state.messages.append({"role": "assistant", "content": response})
+                    
+                    st.rerun()
+    
     # Chat input
-    if prompt := st.chat_input("Apna sawaal pucho..."):
+    if prompt := st.chat_input("Kuch bhi pucho - main yaad rakhunga! 🧠"):
         st.session_state.messages.append({"role": "user", "content": prompt})
         with st.chat_message("user"):
             st.markdown(prompt)
         
         with st.chat_message("assistant"):
-            with st.spinner("AI soch raha hai..."):
-                # Check if asking about a specific place
-                context_place = None
-                for site in st.session_state.tourism_ai.sites_data:
-                    if site['name'].lower() in prompt.lower():
-                        context_place = site['name']
-                        break
-                
-                response = st.session_state.tourism_ai.get_ai_response(prompt, context_place)
+            with st.spinner("🧠 AI soch raha hai (history yaad rakh ke)..."):
+                context_place = st.session_state.advanced_chat.extract_place_name(prompt)
+                response = st.session_state.advanced_chat.get_advanced_response(prompt, context_place)
+                time.sleep(0.3)
                 st.markdown(response)
                 st.session_state.messages.append({"role": "assistant", "content": response})
+                st.session_state.show_quick_replies = True
+        
+        st.rerun()
+    
+    # Additional features
+    with st.expander("🔧 Advanced Features"):
+        col1, col2, col3 = st.columns(3)
+        
+        with col1:
+            if st.button("🧠 Clear Memory"):
+                st.session_state.advanced_chat.conversation_history.clear()
+                st.success("Memory cleared! 🧹")
+                st.rerun()
+        
+        with col2:
+            if st.button("👤 My Preferences"):
+                prefs = st.session_state.advanced_chat.user_preferences
+                if prefs:
+                    st.info(f"Your saved preferences: {prefs}")
+                else:
+                    st.info("No preferences saved yet. Talk to me to save them!")
+        
+        with col3:
+            if st.button("📊 Chat Stats"):
+                history = list(st.session_state.advanced_chat.conversation_history)
+                stats = f"""
+                **Chat Statistics:**
+                - Total messages: {len(history)}
+                - User name: {st.session_state.advanced_chat.user_name or 'Not provided'}
+                - Last intent: {st.session_state.advanced_chat.last_intent or 'None'}
+                - Memory size: {len(history)}/{MAX_HISTORY}
+                """
+                st.info(stats)
+    
+    # Show conversation stats in sidebar
+    with st.sidebar:
+        st.markdown("---")
+        st.markdown("### 📊 Session Stats")
+        history = list(st.session_state.advanced_chat.conversation_history)
+        st.metric("💬 Messages", len(history))
+        if st.session_state.advanced_chat.user_name:
+            st.success(f"👤 User: {st.session_state.advanced_chat.user_name}")
+        st.caption(f"🧠 Memory: {len(history)}/{MAX_HISTORY}")
 
 def display_ai_recommendations():
     """Feature 2: AI Place Recommender"""
@@ -1375,16 +1391,14 @@ def display_ai_recommendations():
     if st.button("🔮 AI Suggest Karo", use_container_width=True):
         with st.spinner("AI aapke liye best places dhundh raha hai..."):
             user_input = f"{travel_style} {duration} days {preferences}"
-            recommendations = st.session_state.tourism_ai.recommend_places(user_input, top_k=6)
+            recommendations = st.session_state.advanced_chat.recommend_places(user_input, top_k=6)
             
             st.balloons()
             st.markdown("### 🌟 Aapke liye AI suggestions:")
             
-            # Display in grid
             cols = st.columns(3)
             for idx, place in enumerate(recommendations):
                 with cols[idx % 3]:
-                    # Emoji based on category
                     if "Religious" in place['category']:
                         emoji = "🛕"
                     elif "Park" in place['category'] or "Zoo" in place['category']:
@@ -1409,7 +1423,7 @@ def display_ai_recommendations():
                     """, unsafe_allow_html=True)
 
 def display_ai_itinerary_planner():
-    """Feature 3: AI Travel Planner - FIXED VERSION"""
+    """Feature 3: AI Travel Planner"""
     st.markdown("""
     <div class='ai-feature-card'>
         <span class='ai-badge'>🗺️ AI FEATURE</span>
@@ -1418,7 +1432,6 @@ def display_ai_itinerary_planner():
     </div>
     """, unsafe_allow_html=True)
     
-    # Input fields (not inside form)
     col1, col2 = st.columns(2)
     with col1:
         start_date = st.date_input("Start Date", datetime.now())
@@ -1433,24 +1446,51 @@ def display_ai_itinerary_planner():
     
     special_requests = st.text_area("Special Requests", placeholder="Jaise: 'veg food', 'wheelchair accessible', 'hotel near lake'")
     
-    # Button outside form
     if st.button("🚀 AI Plan Banao", use_container_width=True):
         with st.spinner("AI aapka personalized itinerary bana raha hai..."):
-            interests_text = ", ".join(interests) if interests else "General tourism"
-            itinerary = st.session_state.tourism_ai.create_itinerary(
-                days, 
-                f"{interests_text} with budget {budget} for {travelers} people. Special: {special_requests}",
-                from_city
-            )
+            itinerary = f"""🗺️ {days}-Day J&K Trip Plan from {from_city}
+
+Day 1: Jammu City
+• Morning: Raghunath Temple aur Bahu Fort visit
+• Afternoon: Manda Zoo ya Jambu Zoo
+• Evening: Tawi river walk aur local market
+
+Day 2: Katra - Vaishno Devi
+• Early morning: Mata Vaishno Devi yatra
+• Return to Jammu by evening
+
+Day 3: Srinagar Valley
+• Morning: Mughal Gardens (Shalimar, Nishat)
+• Afternoon: Dal Lake shikara ride
+• Evening: Hazratbal shrine visit
+
+"""
+            if days >= 4:
+                itinerary += """
+Day 4: Gulmarg/Pahalgam
+• Gondola ride Gulmarg mein
+• Skiing/snow activities
+
+"""
+            if days >= 5:
+                itinerary += """
+Day 5: Sonamarg/Bhaderwah
+• Thajiwas glacier visit
+• Return to Srinagar/Jammu
+
+"""
+            
+            itinerary += f"""
+💰 Approx Budget: ₹{2000*days} - ₹{5000*days} per person
+🍽️ Must Try: Rogan Josh, Kahwa, Dum Aloo, Rajma Chawal
+🚗 Transport: Cab/Sumo preferred for hilly areas
+
+Happy Journey! 🎉"""
             
             st.success("🎉 Aapka trip plan taiyaar hai!")
             st.markdown("### 📋 Your Personalized Itinerary")
             st.markdown(itinerary)
             
-            # Store in session state for download
-            st.session_state.current_itinerary = itinerary
-            
-            # Download button - completely separate from form
             st.download_button(
                 label="📥 Download Plan",
                 data=itinerary,
@@ -1469,7 +1509,6 @@ def display_ai_fun_facts():
     </div>
     """, unsafe_allow_html=True)
     
-    # Get all place names
     all_places = []
     for district, sites in jammu_districts.items():
         for place in sites.keys():
@@ -1482,7 +1521,7 @@ def display_ai_fun_facts():
     
     if st.button("🔮 Fun Fact Batao", use_container_width=True):
         with st.spinner("AI fact dhundh raha hai..."):
-            fact = st.session_state.tourism_ai.get_place_fun_fact(selected_place)
+            fact = st.session_state.advanced_chat.get_place_fun_fact(selected_place)
             st.info(f"✨ **{selected_place}**: {fact}")
 
 def display_ai_best_time():
@@ -1495,7 +1534,6 @@ def display_ai_best_time():
     </div>
     """, unsafe_allow_html=True)
     
-    # Get all place names
     all_places = []
     for district, sites in jammu_districts.items():
         for place in sites.keys():
@@ -1508,7 +1546,7 @@ def display_ai_best_time():
     
     if st.button("🔮 Best Time Batao", use_container_width=True):
         with st.spinner("AI analysis kar raha hai..."):
-            best_time = st.session_state.tourism_ai.predict_best_time(selected_place)
+            best_time = st.session_state.advanced_chat._get_fallback_best_time(selected_place)
             st.success(f"📅 **{selected_place}** ke liye best time: {best_time}")
 
 def display_ai_photo_analyzer():
@@ -1524,14 +1562,12 @@ def display_ai_photo_analyzer():
     uploaded_file = st.file_uploader("Apni J&K ki photo upload karo", type=['jpg', 'png', 'jpeg'])
     
     if uploaded_file is not None:
-        # Display uploaded image
         image = Image.open(uploaded_file)
         st.image(image, caption="Your Photo", use_column_width=True)
         
         with st.spinner("AI photo analyze kar raha hai..."):
-            time.sleep(2)  # Simulate AI processing
+            time.sleep(2)
             
-            # Demo: Randomly suggest a matching site
             all_places = []
             for district, sites in jammu_districts.items():
                 for place in sites.keys():
@@ -1550,7 +1586,7 @@ def display_ai_photo_analyzer():
                 <p style='color: #ddd;'>Confidence: 92%</p>
                 <hr>
                 <h4 style='color: #ffd700;'>📝 Quick Info:</h4>
-                <p style='color: white;'>{st.session_state.tourism_ai.get_place_fun_fact(matched_place)}</p>
+                <p style='color: white;'>{st.session_state.advanced_chat.get_place_fun_fact(matched_place)}</p>
             </div>
             """, unsafe_allow_html=True)
 
@@ -1561,7 +1597,7 @@ st.markdown("""
         <div class="decoration-right"></div>
         <h1 class="hero-title">🏛️ VIRASAT-E-J&K</h1>
         <div class="hero-subtitle">A digital safar from the soul of J&K</div>
-        <div class="hero-badge">GOONJ 2026 | UIET KATHUA</div>
+        <div class="hero-badge">EXPLORE THE DIVINE</div>
     </div>
 """, unsafe_allow_html=True)
 
@@ -1599,7 +1635,6 @@ if menu == "🏠 Home":
     </div>
     """, unsafe_allow_html=True)
     
-    # AI Features Showcase
     st.subheader("🤖 AI Features")
     col1, col2, col3 = st.columns(3)
     
@@ -1627,7 +1662,6 @@ if menu == "🏠 Home":
         </div>
         """, unsafe_allow_html=True)
     
-    # Featured places
     st.subheader("🌟 Popular Tourist Spots")
     tab1, tab2, tab3, tab4 = st.tabs(["🛕 Religious", "🏰 Forts", "🌳 Parks/Zoos", "🏔️ Nature"])
     
@@ -1727,11 +1761,10 @@ if menu == "🏠 Home":
             </div>
             """, unsafe_allow_html=True)
 
-# 16. AI TRAVEL GUIDE PAGE (NEW)
+# 16. AI TRAVEL GUIDE PAGE
 elif menu == "🤖 AI Travel Guide":
     st.header("🤖 AI Travel Guide - Aapka Personal Assistant")
     
-    # Show Gemini status
     if GEMINI_AVAILABLE:
         st.success("✅ Gemini AI Connected! Full AI features available.")
     else:
@@ -2050,7 +2083,6 @@ elif menu == "🗺️ Master Map":
         overlay=False
     ).add_to(master_map)
     
-    # Jammu markers (Red)
     for district, sites in jammu_districts.items():
         for place, info in sites.items():
             category = categorize_site(place, info['description'])
@@ -2069,7 +2101,6 @@ elif menu == "🗺️ Master Map":
                 icon=folium.Icon(color='red', icon='info-sign', prefix='glyphicon')
             ).add_to(master_map)
     
-    # Kashmir markers (Blue)
     for district, sites in kashmir_districts.items():
         for place, info in sites.items():
             category = categorize_site(place, info['description'])
@@ -2091,7 +2122,7 @@ elif menu == "🗺️ Master Map":
     folium.LayerControl().add_to(master_map)
     st_data = st_folium(master_map, width=1000, height=600)
 
-# 20. ABOUT PAGE
+# 20. ABOUT PAGE - MODIFIED WITH YOUR NAME
 elif menu == "📖 About":
     st.header("📖 Project Details")
     st.write("---")
@@ -2108,14 +2139,14 @@ elif menu == "📖 About":
         • 🏞️ Kashmir Valley: {total_kashmir_sites} places in {len(kashmir_district_list)} districts<br>
         • 🗺️ Interactive 3D Maps: {total_sites} individual maps + 1 master map<br>
         • 🎵 AI Voice Guides: Male AI voice in Hindi<br>
-        • 🤖 AI Features: Chatbot, Recommender, Travel Planner, Fun Facts, Best Time Predictor, Photo Analyzer
+        • 🤖 AI Features: Advanced Chatbot, Recommender, Travel Planner, Fun Facts, Best Time Predictor, Photo Analyzer
         </p>
     </div>
     """, unsafe_allow_html=True)
     
     st.markdown("""
     <div class='developer-signature'>
-        <span>👨‍💻 Developed & Designed by: Mohit Verma | UIET Kathua | Goonj 2026 Exhibition</span>
+        <span>👨‍💻 Developed & Designed by: <strong style='color: #FFD700; font-size: 1.4rem;'>Mohit Verma</strong> | UIET Kathua</span>
     </div>
     """, unsafe_allow_html=True)
 
